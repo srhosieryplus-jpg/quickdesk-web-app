@@ -3208,109 +3208,148 @@ export default function SeasonBookPage() {
                               const isRowCancelled = dRow.is_cancelled ?? false
                               return (
                                 <div key={dRow.id}
-                                  style={{ borderBottom: isLast ? 'none' : `1px solid #f3f4f6`, padding: '10px 12px', background: isRowCancelled ? '#fafafa' : undefined, opacity: isRowCancelled ? 0.7 : 1 }}>
-                                  {/* Drop header row */}
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  style={{ borderBottom: isLast ? 'none' : `1px solid #ede9fe`, background: isRowCancelled ? '#fafafa' : '#fff', opacity: isRowCancelled ? 0.7 : 1 }}>
+
+                                  {/* Invoice header bar */}
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: isRowCancelled ? '#f9f9f9' : '#f5f3ff', borderBottom: '1px solid #ede9fe' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                                       {activeBrands.length > 1 && (
                                         <span style={{ fontSize: 10, fontWeight: 700, color: purpleD, background: '#ede9fe', borderRadius: 4, padding: '1px 6px' }}>{dRow.brand}</span>
                                       )}
-                                      <span style={{ fontWeight: 800, fontSize: 12, color: isRowCancelled ? gray : purpleD, textDecoration: isRowCancelled ? 'line-through' : undefined }}>Log #{dropNum}{dRow.drop_label ? ` · Drop ${dRow.drop_label}` : ''}{dRow.drop_name ? ` · ${dRow.drop_name}` : ''}</span>
-                                      {isRowCancelled && (
-                                        <span style={{ fontSize: 10, fontWeight: 700, color: '#dc2626', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, padding: '1px 5px' }}>Cancelled</span>
-                                      )}
-                                      {dRow.invoice_num && (
-                                        <span style={{ fontSize: 10, color: '#1e40af', background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: 4, padding: '1px 5px', fontWeight: 700 }}>
-                                          INV {dRow.invoice_num}
-                                        </span>
-                                      )}
-                                      {dRow.order_num && (
-                                        <span style={{ fontSize: 10, color: '#92400e', background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 4, padding: '1px 5px', fontWeight: 700 }}>
-                                          ORD {dRow.order_num}
-                                        </span>
-                                      )}
+                                      <span style={{ fontWeight: 900, fontSize: 12, color: isRowCancelled ? gray : purpleD, textDecoration: isRowCancelled ? 'line-through' : undefined, letterSpacing: '.01em' }}>
+                                        Log #{dropNum}{dRow.drop_label ? ` · Drop ${dRow.drop_label}` : ''}{dRow.drop_name ? ` · ${dRow.drop_name}` : ''}
+                                      </span>
+                                      {isRowCancelled && <span style={{ fontSize: 10, fontWeight: 700, color: '#dc2626', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, padding: '1px 5px' }}>Cancelled</span>}
+                                      {dRow.invoice_num && <span style={{ fontSize: 10, color: '#1e40af', background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>INV {dRow.invoice_num}</span>}
+                                      {dRow.order_num && <span style={{ fontSize: 10, color: '#92400e', background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>ORD {dRow.order_num}</span>}
                                     </div>
-                                    <div style={{ display: 'flex', gap: 5 }}>
-                                      <button
-                                        onClick={() => { setModal('none'); openEdit(dRow) }}
-                                        style={{ fontSize: 10, color: gray, background: '#f3f4f6', border: `1px solid ${border}`, borderRadius: 5, padding: '2px 8px', cursor: 'pointer', fontWeight: 600 }}>
-                                        Edit
-                                      </button>
-                                    </div>
+                                    <button onClick={() => { setModal('none'); openEdit(dRow) }}
+                                      style={{ fontSize: 10, color: gray, background: '#fff', border: `1px solid ${border}`, borderRadius: 5, padding: '2px 8px', cursor: 'pointer', fontWeight: 600, flexShrink: 0 }}>
+                                      Edit
+                                    </button>
                                   </div>
 
-                                  {/* Received shipments inline rows */}
-                                  {(dRow.received_shipments ?? []).length > 0 && (
-                                    <div style={{ margin: '4px 0 2px', borderTop: '1px dashed #e0f2fe', paddingTop: 4 }}>
-                                      {(dRow.received_shipments ?? []).map((s, si) => (
-                                        <div key={si} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, padding: '2px 0' }}>
-                                          <span style={{ fontSize: 9, fontWeight: 800, color: '#0369a1', background: '#e0f2fe', borderRadius: 3, padding: '1px 5px', textTransform: 'uppercase', letterSpacing: '.04em' }}>Rec {si + 1}</span>
-                                          {s.invoice_num && <span style={{ fontWeight: 700, color: '#0369a1' }}>INV {s.invoice_num}</span>}
-                                          {s.qty != null && <span style={{ color: '#374151' }}><span style={{ color: gray }}>Qty:</span> {s.qty}</span>}
-                                          {s.amount != null && <span style={{ color: '#15803d', fontWeight: 600 }}>{fmt$(s.amount, dRow.currency)}</span>}
-                                        </div>
-                                      ))}
-                                      {(() => {
-                                        const totalRec = (dRow.received_shipments ?? []).reduce((n, s) => n + (s.qty ?? 0), 0)
-                                        const match = dRow.units != null && totalRec === dRow.units
-                                        return totalRec > 0 ? (
-                                          <div style={{ fontSize: 10, fontWeight: 700, marginTop: 3, color: match ? '#15803d' : '#dc2626' }}>
-                                            {match ? '✓ All received' : `${totalRec} / ${dRow.units ?? '?'} units received`}
-                                          </div>
-                                        ) : null
-                                      })()}
+                                  {/* Invoice line-item table */}
+                                  <div style={{ padding: '0 12px' }}>
+                                    {/* Column headers */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '5px 0 3px', borderBottom: '1px solid #f3f4f6' }}>
+                                      <span style={{ fontSize: 9, fontWeight: 800, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em' }}>Description</span>
+                                      <span style={{ fontSize: 9, fontWeight: 800, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', textAlign: 'right' }}>Qty</span>
+                                      <span style={{ fontSize: 9, fontWeight: 800, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', textAlign: 'right', minWidth: 60 }}>Amount</span>
                                     </div>
-                                  )}
 
-                                  {/* Drop detail grid */}
-                                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 10px', fontSize: 11 }}>
-                                    {dRow.units != null && (
-                                      <div style={{ color: gray }}>Units: <span style={{ color: '#374151', fontWeight: 600 }}>{dRow.units}</span></div>
-                                    )}
-                                    <div style={{ color: gray }}>Total: <span style={{ color: '#374151', fontWeight: 600 }}>{fmt$(dRow.initial_total, dRow.currency)}</span></div>
+                                    {/* Order line */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '5px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                      <span style={{ fontSize: 11, color: '#374151', fontWeight: 600 }}>Order</span>
+                                      <span style={{ fontSize: 11, color: '#374151', fontWeight: 600, textAlign: 'right' }}>{dRow.units ?? '—'}</span>
+                                      <span style={{ fontSize: 11, color: '#374151', fontWeight: 700, textAlign: 'right', minWidth: 60 }}>{fmt$(dRow.initial_total, dRow.currency)}</span>
+                                    </div>
+
+                                    {/* Extra charges */}
                                     {(dRow.duties ?? 0) > 0 && (
-                                      <div style={{ color: gray }}>Duties: <span style={{ color: '#92400e', fontWeight: 600 }}>{fmt$(dRow.duties, dRow.currency)}</span></div>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                        <span style={{ fontSize: 11, color: '#92400e' }}>Duties</span>
+                                        <span style={{ fontSize: 11, textAlign: 'right' }}>—</span>
+                                        <span style={{ fontSize: 11, color: '#92400e', fontWeight: 600, textAlign: 'right', minWidth: 60 }}>{fmt$(dRow.duties, dRow.currency)}</span>
+                                      </div>
                                     )}
                                     {(dRow.shipping ?? 0) > 0 && (
-                                      <div style={{ color: gray }}>Shipping: <span style={{ color: '#1d4ed8', fontWeight: 600 }}>{fmt$(dRow.shipping, dRow.currency)}</span></div>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                        <span style={{ fontSize: 11, color: '#1d4ed8' }}>Shipping</span>
+                                        <span style={{ fontSize: 11, textAlign: 'right' }}>—</span>
+                                        <span style={{ fontSize: 11, color: '#1d4ed8', fontWeight: 600, textAlign: 'right', minWidth: 60 }}>{fmt$(dRow.shipping, dRow.currency)}</span>
+                                      </div>
                                     )}
                                     {(dRow.cc_fee ?? 0) > 0 && (
-                                      <div style={{ color: gray }}>CC Fee: <span style={{ color: '#059669', fontWeight: 600 }}>{fmt$(dRow.cc_fee, dRow.currency)}</span></div>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                        <span style={{ fontSize: 11, color: '#059669' }}>CC Fee</span>
+                                        <span style={{ fontSize: 11, textAlign: 'right' }}>—</span>
+                                        <span style={{ fontSize: 11, color: '#059669', fontWeight: 600, textAlign: 'right', minWidth: 60 }}>{fmt$(dRow.cc_fee, dRow.currency)}</span>
+                                      </div>
                                     )}
-                                    {/* Payment history lines */}
+
+                                    {/* Received shipment rows */}
+                                    {(dRow.received_shipments ?? []).length > 0 && (
+                                      <>
+                                        <div style={{ padding: '4px 0 2px', borderBottom: '1px solid #f9f9f9' }}>
+                                          <span style={{ fontSize: 9, fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '.06em' }}>Received</span>
+                                        </div>
+                                        {(dRow.received_shipments ?? []).map((s, si) => (
+                                          <div key={si} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                            <span style={{ fontSize: 11, color: '#0369a1' }}>
+                                              Drop {si + 1}{s.invoice_num ? <span style={{ color: '#93c5fd', fontSize: 10 }}> · INV {s.invoice_num}</span> : ''}
+                                            </span>
+                                            <span style={{ fontSize: 11, color: '#0369a1', fontWeight: 600, textAlign: 'right' }}>{s.qty ?? '—'}</span>
+                                            <span style={{ fontSize: 11, color: '#15803d', fontWeight: 700, textAlign: 'right', minWidth: 60 }}>{s.amount != null ? fmt$(s.amount, dRow.currency) : '—'}</span>
+                                          </div>
+                                        ))}
+                                        {(() => {
+                                          const totalRec = (dRow.received_shipments ?? []).reduce((n, s) => n + (s.qty ?? 0), 0)
+                                          const match = dRow.units != null && totalRec === dRow.units
+                                          return (
+                                            <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '2px 0', borderBottom: '1px solid #f9f9f9' }}>
+                                              <span style={{ fontSize: 10, fontWeight: 700, color: match ? '#15803d' : '#dc2626' }}>
+                                                {match ? '✓ All received' : `${totalRec} / ${dRow.units ?? '?'} units`}
+                                              </span>
+                                            </div>
+                                          )
+                                        })()}
+                                      </>
+                                    )}
+
+                                    {/* Payment rows */}
                                     {(() => {
                                       const pmts = invoicePayments.get(dRow.id)
-                                      if (pmts && pmts.length > 0) {
-                                        return (
-                                          <div style={{ gridColumn: 'span 2', marginTop: 2 }}>
-                                            {pmts.map((p, pi) => (
-                                              <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, padding: '2px 0', borderTop: pi === 0 ? `1px solid #f3f4f6` : 'none' }}>
-                                                <span style={{ color: gray }}>Payment {pi + 1} · <span style={{ color: '#374151' }}>{fmtDate(p.payment_date)}</span>{p.note ? <span style={{ color: '#9ca3af' }}> · {p.note}</span> : ''}</span>
-                                                <span style={{ fontWeight: 700, color: '#166534' }}>{fmt$(p.amount, dRow.currency)}</span>
-                                              </div>
-                                            ))}
+                                      if (pmts && pmts.length > 0) return (
+                                        <>
+                                          <div style={{ padding: '4px 0 2px', borderBottom: '1px solid #f9f9f9' }}>
+                                            <span style={{ fontSize: 9, fontWeight: 800, color: '#166534', textTransform: 'uppercase', letterSpacing: '.06em' }}>Payments</span>
                                           </div>
-                                        )
-                                      }
-                                      // Fallback to legacy single deposit line
+                                          {pmts.map((p, pi) => (
+                                            <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                              <span style={{ fontSize: 11, color: '#166534' }}>
+                                                Payment {pi + 1}{p.payment_date ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {fmtDate(p.payment_date)}</span> : ''}{p.note ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {p.note}</span> : ''}
+                                              </span>
+                                              <span />
+                                              <span style={{ fontSize: 11, color: '#166534', fontWeight: 700, textAlign: 'right', minWidth: 60 }}>−{fmt$(p.amount, dRow.currency)}</span>
+                                            </div>
+                                          ))}
+                                        </>
+                                      )
                                       return (dRow.deposit ?? 0) > 0 ? (
-                                        <div style={{ color: gray }}>Deposits: <span style={{ color: '#166534', fontWeight: 600 }}>{fmt$(dRow.deposit, dRow.currency)}{dRow.payment_date ? ` · ${fmtDate(dRow.payment_date)}` : ''}</span></div>
+                                        <>
+                                          <div style={{ padding: '4px 0 2px', borderBottom: '1px solid #f9f9f9' }}>
+                                            <span style={{ fontSize: 9, fontWeight: 800, color: '#166534', textTransform: 'uppercase', letterSpacing: '.06em' }}>Payments</span>
+                                          </div>
+                                          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
+                                            <span style={{ fontSize: 11, color: '#166534' }}>Deposit{dRow.payment_date ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {fmtDate(dRow.payment_date)}</span> : ''}</span>
+                                            <span />
+                                            <span style={{ fontSize: 11, color: '#166534', fontWeight: 700, textAlign: 'right', minWidth: 60 }}>−{fmt$(dRow.deposit, dRow.currency)}</span>
+                                          </div>
+                                        </>
                                       ) : null
                                     })()}
-                                    {dRow.comment && (
-                                      <div style={{ color: gray, gridColumn: 'span 2' }}>Note: <span style={{ color: '#374151' }}>{dRow.comment}</span></div>
-                                    )}
-                                  </div>
 
-                                  {/* Balance — flat text, no bubble */}
-                                  <div style={{ marginTop: 7 }}>
-                                    <span style={{ fontSize: 12, fontWeight: 800, color: bal > 0.001 ? '#dc2626' : '#166534' }}>
-                                      {bal > 0.001 ? `Balance: ${fmt$(bal, dRow.currency)}` : '✓ Paid'}
-                                    </span>
+                                    {/* Note row */}
+                                    {dRow.comment && (
+                                      <div style={{ padding: '4px 0', fontSize: 10, color: '#9ca3af', borderBottom: '1px solid #f9f9f9' }}>
+                                        Note: <span style={{ color: '#374151' }}>{dRow.comment}</span>
+                                      </div>
+                                    )}
+
+                                    {/* Balance footer */}
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0 2px' }}>
+                                      <span style={{ fontSize: 11, fontWeight: 800, color: bal > 0.001 ? '#dc2626' : '#166534', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                                        {bal > 0.001 ? 'Balance Due' : '✓ Paid'}
+                                      </span>
+                                      {bal > 0.001 && <span style={{ fontSize: 13, fontWeight: 900, color: '#dc2626' }}>{fmt$(bal, dRow.currency)}</span>}
+                                    </div>
                                   </div>
 
                                   {/* Invoice file attachment */}
-                                  <InvoiceAttachment row={dRow} onUpdated={() => fetchRows(season, user!)} />
+                                  <div style={{ padding: '0 12px 10px' }}>
+                                    <InvoiceAttachment row={dRow} onUpdated={() => fetchRows(season, user!)} />
+                                  </div>
                                 </div>
                               )
                             })}
