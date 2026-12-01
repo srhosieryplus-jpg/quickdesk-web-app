@@ -446,6 +446,12 @@ export default function SeasonBookPage() {
   const [editDelPw, setEditDelPw] = useState('')
   const [editDelErr, setEditDelErr] = useState(false)
 
+  // Side panel tracking fields (controlled)
+  const [panelInvoiceNum, setPanelInvoiceNum] = useState('')
+  const [panelRecQty, setPanelRecQty] = useState('')
+  const [panelRecAmt, setPanelRecAmt] = useState('')
+  const [panelSaving, setPanelSaving] = useState(false)
+
   // Filter/view
   const [viewFilter, setViewFilter] = useState('')
   // Drop name filter
@@ -1099,6 +1105,9 @@ export default function SeasonBookPage() {
   // ── Open edit modal ────────────────────────────────────────────────────────
   function openEdit(row: LedgerRow) {
     setEditRow(row)
+    setPanelInvoiceNum(row.invoice_num ?? '')
+    setPanelRecQty(row.received_qty != null ? String(row.received_qty) : '')
+    setPanelRecAmt(row.received_amount != null ? String(row.received_amount) : '')
     setFormStores([{
       store: row.store,
       units: row.units?.toString() ?? '',
@@ -2835,55 +2844,57 @@ export default function SeasonBookPage() {
                     <div style={{ marginBottom: 8 }}>
                       <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Invoice #</div>
                       <input
-                        key={editRow.id + '-inv'}
-                        defaultValue={editRow.invoice_num ?? ''}
+                        value={panelInvoiceNum}
+                        onChange={e => setPanelInvoiceNum(e.target.value)}
                         placeholder="Enter invoice #"
                         style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #bae6fd', borderRadius: 6, padding: '4px 8px', background: '#fff', color: '#0369a1', boxSizing: 'border-box' }}
-                        onBlur={async e => {
-                          const val = e.target.value.trim() || null
-                          if (val === (editRow.invoice_num ?? null)) return
-                          await supabase.from('season_ledger').update({ invoice_num: val, updated_at: new Date().toISOString() }).eq('id', editRow.id)
-                          setEditRow(prev => prev ? { ...prev, invoice_num: val } : prev)
-                          fetchRows(season, user!)
-                        }}
                       />
                     </div>
 
                     {/* Received tracking */}
-                    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                    <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Rec'd Qty</div>
                         <input
-                          key={editRow.id + '-rqty'}
                           type="number"
-                          defaultValue={editRow.received_qty ?? ''}
+                          value={panelRecQty}
+                          onChange={e => setPanelRecQty(e.target.value)}
                           placeholder={editRow.units ? String(editRow.units) : '0'}
                           style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #d1fae5', borderRadius: 6, padding: '4px 6px', background: '#fff', color: '#15803d', boxSizing: 'border-box' }}
-                          onBlur={async e => {
-                            const val = e.target.value.trim() ? parseFloat(e.target.value) : null
-                            if (val === editRow.received_qty) return
-                            await supabase.from('season_ledger').update({ received_qty: val, updated_at: new Date().toISOString() }).eq('id', editRow.id)
-                            setEditRow(prev => prev ? { ...prev, received_qty: val } : prev)
-                          }}
                         />
                       </div>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Rec'd Amt</div>
                         <input
-                          key={editRow.id + '-ramt'}
                           type="number"
-                          defaultValue={editRow.received_amount ?? ''}
+                          value={panelRecAmt}
+                          onChange={e => setPanelRecAmt(e.target.value)}
                           placeholder="0.00"
                           style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #d1fae5', borderRadius: 6, padding: '4px 6px', background: '#fff', color: '#15803d', boxSizing: 'border-box' }}
-                          onBlur={async e => {
-                            const val = e.target.value.trim() ? parseFloat(e.target.value) : null
-                            if (val === editRow.received_amount) return
-                            await supabase.from('season_ledger').update({ received_amount: val, updated_at: new Date().toISOString() }).eq('id', editRow.id)
-                            setEditRow(prev => prev ? { ...prev, received_amount: val } : prev)
-                          }}
                         />
                       </div>
                     </div>
+
+                    {/* Save button */}
+                    <button
+                      disabled={panelSaving}
+                      onClick={async () => {
+                        setPanelSaving(true)
+                        const invVal = panelInvoiceNum.trim() || null
+                        const qtyVal = panelRecQty.trim() ? parseInt(panelRecQty) : null
+                        const amtVal = panelRecAmt.trim() ? parseFloat(panelRecAmt) : null
+                        await supabase.from('season_ledger').update({
+                          invoice_num: invVal,
+                          received_qty: qtyVal,
+                          received_amount: amtVal,
+                          updated_at: new Date().toISOString(),
+                        }).eq('id', editRow.id)
+                        setEditRow(prev => prev ? { ...prev, invoice_num: invVal, received_qty: qtyVal, received_amount: amtVal } : prev)
+                        fetchRows(season, user!)
+                        setPanelSaving(false)
+                      }}
+                      style={{ width: '100%', fontSize: 11, fontWeight: 700, background: '#0369a1', color: '#fff', border: 'none', borderRadius: 6, padding: '5px 0', cursor: 'pointer', marginBottom: 8, opacity: panelSaving ? 0.6 : 1 }}
+                    >{panelSaving ? '…' : '💾 Save'}</button>
 
                     {/* Qty match indicator */}
                     {editRow.received_qty != null && editRow.units != null && (
