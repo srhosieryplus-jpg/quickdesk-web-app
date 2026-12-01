@@ -80,6 +80,8 @@ interface LedgerRow {
   invoice_files: { url: string; name: string; invoice_num?: string }[] | null
   packing_slips: { url: string; name: string; uploaded_at: string; invoice_num?: string }[] | null
   drop_label: string | null
+  received_qty: number | null
+  received_amount: number | null
 }
 
 // ── Seasons ───────────────────────────────────────────────────────────────────
@@ -2828,6 +2830,68 @@ export default function SeasonBookPage() {
 
                     {/* Invoice # / Packing Slips */}
                     <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0369a1', borderBottom: '1.5px solid #bae6fd', paddingBottom: 4, marginBottom: 7 }}>📦 Invoice #</div>
+
+                    {/* Invoice # entry field */}
+                    <div style={{ marginBottom: 8 }}>
+                      <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Invoice #</div>
+                      <input
+                        key={editRow.id + '-inv'}
+                        defaultValue={editRow.invoice_num ?? ''}
+                        placeholder="Enter invoice #"
+                        style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #bae6fd', borderRadius: 6, padding: '4px 8px', background: '#fff', color: '#0369a1', boxSizing: 'border-box' }}
+                        onBlur={async e => {
+                          const val = e.target.value.trim() || null
+                          if (val === (editRow.invoice_num ?? null)) return
+                          await supabase.from('season_ledger').update({ invoice_num: val, updated_at: new Date().toISOString() }).eq('id', editRow.id)
+                          setEditRow(prev => prev ? { ...prev, invoice_num: val } : prev)
+                          fetchRows(season, user!)
+                        }}
+                      />
+                    </div>
+
+                    {/* Received tracking */}
+                    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Rec'd Qty</div>
+                        <input
+                          key={editRow.id + '-rqty'}
+                          type="number"
+                          defaultValue={editRow.received_qty ?? ''}
+                          placeholder={editRow.units ? String(editRow.units) : '0'}
+                          style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #d1fae5', borderRadius: 6, padding: '4px 6px', background: '#fff', color: '#15803d', boxSizing: 'border-box' }}
+                          onBlur={async e => {
+                            const val = e.target.value.trim() ? parseFloat(e.target.value) : null
+                            if (val === editRow.received_qty) return
+                            await supabase.from('season_ledger').update({ received_qty: val, updated_at: new Date().toISOString() }).eq('id', editRow.id)
+                            setEditRow(prev => prev ? { ...prev, received_qty: val } : prev)
+                          }}
+                        />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Rec'd Amt</div>
+                        <input
+                          key={editRow.id + '-ramt'}
+                          type="number"
+                          defaultValue={editRow.received_amount ?? ''}
+                          placeholder="0.00"
+                          style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #d1fae5', borderRadius: 6, padding: '4px 6px', background: '#fff', color: '#15803d', boxSizing: 'border-box' }}
+                          onBlur={async e => {
+                            const val = e.target.value.trim() ? parseFloat(e.target.value) : null
+                            if (val === editRow.received_amount) return
+                            await supabase.from('season_ledger').update({ received_amount: val, updated_at: new Date().toISOString() }).eq('id', editRow.id)
+                            setEditRow(prev => prev ? { ...prev, received_amount: val } : prev)
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Qty match indicator */}
+                    {editRow.received_qty != null && editRow.units != null && (
+                      <div style={{ fontSize: 10, fontWeight: 700, marginBottom: 8, padding: '3px 8px', borderRadius: 6, textAlign: 'center', background: editRow.received_qty === editRow.units ? '#dcfce7' : '#fef2f2', color: editRow.received_qty === editRow.units ? '#15803d' : '#dc2626', border: `1px solid ${editRow.received_qty === editRow.units ? '#86efac' : '#fca5a5'}` }}>
+                        {editRow.received_qty === editRow.units ? '✓ Qty matches' : `⚠ ${editRow.received_qty} / ${editRow.units} units`}
+                      </div>
+                    )}
+
                     <PackingSlipAttachment row={editRow} onUpdated={async () => {
                       await fetchRows(season, user!)
                       const { data } = await supabase.from('season_ledger').select('*').eq('id', editRow.id).single()
