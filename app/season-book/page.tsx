@@ -82,6 +82,7 @@ interface LedgerRow {
   drop_label: string | null
   received_qty: number | null
   received_amount: number | null
+  received_shipments: { invoice_num: string; qty: number | null; amount: number | null }[] | null
 }
 
 // ── Seasons ───────────────────────────────────────────────────────────────────
@@ -446,10 +447,9 @@ export default function SeasonBookPage() {
   const [editDelPw, setEditDelPw] = useState('')
   const [editDelErr, setEditDelErr] = useState(false)
 
-  // Side panel tracking fields (controlled)
-  const [panelInvoiceNum, setPanelInvoiceNum] = useState('')
-  const [panelRecQty, setPanelRecQty] = useState('')
-  const [panelRecAmt, setPanelRecAmt] = useState('')
+  // Side panel received shipments
+  type Shipment = { invoice_num: string; qty: string; amount: string }
+  const [shipments, setShipments] = useState<Shipment[]>([])
   const [panelSaving, setPanelSaving] = useState(false)
 
   // Filter/view
@@ -1105,9 +1105,13 @@ export default function SeasonBookPage() {
   // ── Open edit modal ────────────────────────────────────────────────────────
   function openEdit(row: LedgerRow) {
     setEditRow(row)
-    setPanelInvoiceNum(row.invoice_num ?? '')
-    setPanelRecQty(row.received_qty != null ? String(row.received_qty) : '')
-    setPanelRecAmt(row.received_amount != null ? String(row.received_amount) : '')
+    const saved = row.received_shipments ?? (
+      // Migrate old single-entry fields if present
+      (row.invoice_num || row.received_qty != null || row.received_amount != null)
+        ? [{ invoice_num: row.invoice_num ?? '', qty: row.received_qty != null ? String(row.received_qty) : '', amount: row.received_amount != null ? String(row.received_amount) : '' }]
+        : []
+    )
+    setShipments(saved.map(s => ({ invoice_num: s.invoice_num, qty: s.qty != null ? String(s.qty) : '', amount: s.amount != null ? String(s.amount) : '' })))
     setFormStores([{
       store: row.store,
       units: row.units?.toString() ?? '',
@@ -2840,68 +2844,76 @@ export default function SeasonBookPage() {
                     {/* Invoice # / Packing Slips */}
                     <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0369a1', borderBottom: '1.5px solid #bae6fd', paddingBottom: 4, marginBottom: 7 }}>📦 Invoice #</div>
 
-                    {/* Invoice # entry field */}
-                    <div style={{ marginBottom: 8 }}>
-                      <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Invoice #</div>
-                      <input
-                        value={panelInvoiceNum}
-                        onChange={e => setPanelInvoiceNum(e.target.value)}
-                        placeholder="Enter invoice #"
-                        style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #bae6fd', borderRadius: 6, padding: '4px 8px', background: '#fff', color: '#0369a1', boxSizing: 'border-box' }}
-                      />
-                    </div>
-
-                    {/* Received tracking */}
-                    <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Rec'd Qty</div>
-                        <input
-                          type="number"
-                          value={panelRecQty}
-                          onChange={e => setPanelRecQty(e.target.value)}
-                          placeholder={editRow.units ? String(editRow.units) : '0'}
-                          style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #d1fae5', borderRadius: 6, padding: '4px 6px', background: '#fff', color: '#15803d', boxSizing: 'border-box' }}
-                        />
+                    {/* Received shipments */}
+                    {shipments.map((s, i) => (
+                      <div key={i} style={{ background: '#fff', border: '1.5px solid #bae6fd', borderRadius: 8, padding: '7px 8px', marginBottom: 6, position: 'relative' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <span style={{ fontSize: 9, fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '.06em' }}>Shipment {i + 1}</span>
+                          <button onClick={() => setShipments(prev => prev.filter((_, j) => j !== i))}
+                            style={{ fontSize: 10, color: '#dc2626', background: 'none', border: 'none', cursor: 'pointer', padding: 0, lineHeight: 1 }}>✕</button>
+                        </div>
+                        <div style={{ marginBottom: 4 }}>
+                          <div style={{ fontSize: 9, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 2 }}>Invoice #</div>
+                          <input value={s.invoice_num} onChange={e => setShipments(prev => prev.map((x, j) => j === i ? { ...x, invoice_num: e.target.value } : x))}
+                            placeholder="Invoice #" style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1px solid #e0f2fe', borderRadius: 5, padding: '3px 7px', boxSizing: 'border-box', color: '#0369a1' }} />
+                        </div>
+                        <div style={{ display: 'flex', gap: 5 }}>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 9, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 2 }}>Qty</div>
+                            <input type="number" value={s.qty} onChange={e => setShipments(prev => prev.map((x, j) => j === i ? { ...x, qty: e.target.value } : x))}
+                              placeholder="0" style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1px solid #d1fae5', borderRadius: 5, padding: '3px 6px', boxSizing: 'border-box', color: '#15803d' }} />
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 9, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 2 }}>Amount</div>
+                            <input type="number" value={s.amount} onChange={e => setShipments(prev => prev.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))}
+                              placeholder="0.00" style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1px solid #d1fae5', borderRadius: 5, padding: '3px 6px', boxSizing: 'border-box', color: '#15803d' }} />
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 3 }}>Rec'd Amt</div>
-                        <input
-                          type="number"
-                          value={panelRecAmt}
-                          onChange={e => setPanelRecAmt(e.target.value)}
-                          placeholder="0.00"
-                          style={{ width: '100%', fontSize: 12, fontWeight: 700, border: '1.5px solid #d1fae5', borderRadius: 6, padding: '4px 6px', background: '#fff', color: '#15803d', boxSizing: 'border-box' }}
-                        />
-                      </div>
-                    </div>
+                    ))}
 
-                    {/* Save button */}
-                    <button
-                      disabled={panelSaving}
-                      onClick={async () => {
+                    {/* Add shipment + Save */}
+                    <div style={{ display: 'flex', gap: 5, marginBottom: 8 }}>
+                      <button onClick={() => setShipments(prev => [...prev, { invoice_num: '', qty: '', amount: '' }])}
+                        style={{ flex: 1, fontSize: 11, fontWeight: 700, background: '#e0f2fe', color: '#0369a1', border: '1.5px dashed #7dd3fc', borderRadius: 6, padding: '5px 0', cursor: 'pointer' }}>
+                        + Add Shipment
+                      </button>
+                      <button disabled={panelSaving} onClick={async () => {
                         setPanelSaving(true)
-                        const invVal = panelInvoiceNum.trim() || null
-                        const qtyVal = panelRecQty.trim() ? parseInt(panelRecQty) : null
-                        const amtVal = panelRecAmt.trim() ? parseFloat(panelRecAmt) : null
+                        const toSave = shipments.map(s => ({ invoice_num: s.invoice_num.trim(), qty: s.qty.trim() ? parseInt(s.qty) : null, amount: s.amount.trim() ? parseFloat(s.amount) : null }))
+                        const totalQty = toSave.reduce((n, s) => n + (s.qty ?? 0), 0)
+                        const totalAmt = toSave.reduce((n, s) => n + (s.amount ?? 0), 0)
                         await supabase.from('season_ledger').update({
-                          invoice_num: invVal,
-                          received_qty: qtyVal,
-                          received_amount: amtVal,
+                          received_shipments: toSave.length ? toSave : null,
+                          received_qty: totalQty || null,
+                          received_amount: totalAmt || null,
                           updated_at: new Date().toISOString(),
                         }).eq('id', editRow.id)
-                        setEditRow(prev => prev ? { ...prev, invoice_num: invVal, received_qty: qtyVal, received_amount: amtVal } : prev)
+                        setEditRow(prev => prev ? { ...prev, received_shipments: toSave.length ? toSave : null, received_qty: totalQty || null, received_amount: totalAmt || null } : prev)
                         fetchRows(season, user!)
                         setPanelSaving(false)
                       }}
-                      style={{ width: '100%', fontSize: 11, fontWeight: 700, background: '#0369a1', color: '#fff', border: 'none', borderRadius: 6, padding: '5px 0', cursor: 'pointer', marginBottom: 8, opacity: panelSaving ? 0.6 : 1 }}
-                    >{panelSaving ? '…' : '💾 Save'}</button>
+                        style={{ flex: 1, fontSize: 11, fontWeight: 700, background: '#0369a1', color: '#fff', border: 'none', borderRadius: 6, padding: '5px 0', cursor: 'pointer', opacity: panelSaving ? 0.6 : 1 }}>
+                        {panelSaving ? '…' : '💾 Save'}
+                      </button>
+                    </div>
 
-                    {/* Qty match indicator */}
-                    {editRow.received_qty != null && editRow.units != null && (
-                      <div style={{ fontSize: 10, fontWeight: 700, marginBottom: 8, padding: '3px 8px', borderRadius: 6, textAlign: 'center', background: editRow.received_qty === editRow.units ? '#dcfce7' : '#fef2f2', color: editRow.received_qty === editRow.units ? '#15803d' : '#dc2626', border: `1px solid ${editRow.received_qty === editRow.units ? '#86efac' : '#fca5a5'}` }}>
-                        {editRow.received_qty === editRow.units ? '✓ Qty matches' : `⚠ ${editRow.received_qty} / ${editRow.units} units`}
-                      </div>
-                    )}
+                    {/* Summary */}
+                    {shipments.length > 0 && (() => {
+                      const totalQty = shipments.reduce((n, s) => n + (parseInt(s.qty) || 0), 0)
+                      const totalAmt = shipments.reduce((n, s) => n + (parseFloat(s.amount) || 0), 0)
+                      const ordered = editRow.units ?? 0
+                      const match = totalQty === ordered
+                      return (
+                        <div style={{ background: match ? '#dcfce7' : '#fef2f2', border: `1px solid ${match ? '#86efac' : '#fca5a5'}`, borderRadius: 7, padding: '6px 10px', marginBottom: 8, fontSize: 11 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: match ? '#15803d' : '#dc2626' }}>
+                            <span>{match ? '✓ Qty matches' : `⚠ ${totalQty} / ${ordered} units`}</span>
+                            <span>{shipments.length} shipment{shipments.length !== 1 ? 's' : ''}</span>
+                          </div>
+                          {totalAmt > 0 && <div style={{ color: '#374151', marginTop: 2, fontWeight: 600 }}>Total rec'd: {fmt$(totalAmt, editRow.currency as Currency)}</div>}
+                        </div>
+                      )
+                    })()}
 
                     <PackingSlipAttachment row={editRow} onUpdated={async () => {
                       await fetchRows(season, user!)
