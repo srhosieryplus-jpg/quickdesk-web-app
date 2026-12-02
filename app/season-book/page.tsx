@@ -407,6 +407,9 @@ export default function SeasonBookPage() {
   // Per-row override amounts when using 30% or manual per-row entry; keyed by row id
   const [perRowAmts, setPerRowAmts] = useState<Map<string, string>>(new Map())
   const [usePerRow, setUsePerRow] = useState(false)
+  // Per-row invoice # and note for payment modal
+  const [perRowInvNums, setPerRowInvNums] = useState<Map<string, string>>(new Map())
+  const [perRowPayNotes, setPerRowPayNotes] = useState<Map<string, string>>(new Map())
   // Which rows are selected for payment (by id); null = all with balance
   const [paySelectedIds, setPaySelectedIds] = useState<Set<string>>(new Set())
   // Payment modal brand/vendor search
@@ -473,7 +476,7 @@ export default function SeasonBookPage() {
 
   // Payment history modal
   const [payHistRow, setPayHistRow] = useState<LedgerRow | null>(null)
-  interface PaymentRecord { id: string; ledger_id: string; amount: number; payment_date: string; note: string | null; created_at: string }
+  interface PaymentRecord { id: string; ledger_id: string; amount: number; payment_date: string; note: string | null; invoice_num: string | null; created_at: string }
   const [payHistRecords, setPayHistRecords] = useState<PaymentRecord[]>([])
   const [payHistLoading, setPayHistLoading] = useState(false)
   const [payHistEditId, setPayHistEditId] = useState<string | null>(null)
@@ -1288,7 +1291,7 @@ export default function SeasonBookPage() {
   }
 
   // ── Add payment to existing row ───────────────────────────────────────────
-  async function addPayment(row: LedgerRow, amount: string, date: string) {
+  async function addPayment(row: LedgerRow, amount: string, date: string, invoiceNum?: string, note?: string) {
     if (!user) return
     const addDep = parseFloat(amount)
     if (!addDep) return
@@ -1305,7 +1308,10 @@ export default function SeasonBookPage() {
     }).eq('id', row.id)
     if (error) { showToast('❌ ' + error.message, 'err'); return }
     // Also log to season_payments for history (non-fatal if table doesn't exist yet)
-    await supabase.from('season_payments').insert({ ledger_id: row.id, amount: addDep, payment_date: safeDate(date || today()) })
+    const paymentRow: Record<string, unknown> = { ledger_id: row.id, amount: addDep, payment_date: safeDate(date || today()) }
+    if (invoiceNum?.trim()) paymentRow.invoice_num = invoiceNum.trim()
+    if (note?.trim()) paymentRow.note = note.trim()
+    await supabase.from('season_payments').insert(paymentRow)
     showToast('✅ Payment recorded')
     await fetchRows(season, user)
   }
@@ -1662,7 +1668,7 @@ export default function SeasonBookPage() {
             setQuickPayAmt(''); setQuickPayDate(today())
             setPaySelectedIds(new Set())
             setPayBrandSearch('')
-            setPerRowAmts(new Map()); setUsePerRow(false)
+            setPerRowAmts(new Map()); setUsePerRow(false); setPerRowInvNums(new Map()); setPerRowPayNotes(new Map())
             setModal('quick-pay')
           }}
             style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', border: '1.5px solid rgba(255,255,255,0.4)', borderRadius: 7, padding: '6px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
@@ -3184,7 +3190,7 @@ export default function SeasonBookPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {canPay && <button onClick={() => { setQuickPayBrand(activeBrands[0] ?? null); setQuickPayVendorId(null); setQuickPayAmt(''); setQuickPayDate(today()); setPaySelectedIds(new Set()); setPayBrandSearch(''); setPerRowAmts(new Map()); setUsePerRow(false); setModal('quick-pay') }}
+                  {canPay && <button onClick={() => { setQuickPayBrand(activeBrands[0] ?? null); setQuickPayVendorId(null); setQuickPayAmt(''); setQuickPayDate(today()); setPaySelectedIds(new Set()); setPayBrandSearch(''); setPerRowAmts(new Map()); setUsePerRow(false); setPerRowInvNums(new Map()); setPerRowPayNotes(new Map()); setModal('quick-pay') }}
                     style={{ background: purple, color: '#fff', border: 'none', borderRadius: 7, padding: '6px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                     💳 Pay
                   </button>}
@@ -3350,7 +3356,7 @@ export default function SeasonBookPage() {
                                           {pmts.map((p, pi) => (
                                             <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
                                               <span style={{ fontSize: 11, color: '#166534' }}>
-                                                Payment {pi + 1}{p.payment_date ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {fmtDate(p.payment_date)}</span> : ''}{p.note ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {p.note}</span> : ''}
+                                                Payment {pi + 1}{p.invoice_num ? <span style={{ color: '#1e40af', fontWeight: 700, fontSize: 10 }}> · INV {p.invoice_num}</span> : ''}{p.payment_date ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {fmtDate(p.payment_date)}</span> : ''}{p.note ? <span style={{ color: '#9ca3af', fontSize: 10 }}> · {p.note}</span> : ''}
                                               </span>
                                               <span />
                                               <span style={{ fontSize: 11, color: '#166534', fontWeight: 700, textAlign: 'right', minWidth: 60 }}>−{fmt$(p.amount, dRow.currency)}</span>
@@ -3673,27 +3679,49 @@ export default function SeasonBookPage() {
                             const rowAmt = usePerRow ? (perRowAmts.get(r.id) ?? '') : quickPayAmt
                             const isLast = i === selectedRows.length - 1
                             return (
-                              <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 8, alignItems: 'center', padding: '7px 12px', borderBottom: isLast ? 'none' : `1px solid #f3f4f6`, background: i % 2 === 0 ? '#fff' : '#fafafa' }}>
-                                <div>
-                                  <div style={{ fontSize: 12, fontWeight: 700, color: '#374151' }}>{r.brand} · Log #{r.drop_num}{r.drop_label ? ` · Drop ${r.drop_label}` : ''}</div>
-                                  <div style={{ fontSize: 10, color: gray }}>{r.store} · Balance: {fmt$(r.balance_due, r.currency)} · Total: {fmt$(r.initial_total, r.currency)}</div>
+                              <div key={r.id} style={{ padding: '8px 12px', borderBottom: isLast ? 'none' : `1px solid #f3f4f6`, background: i % 2 === 0 ? '#fff' : '#fafafa' }}>
+                                {/* Row header + amount */}
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+                                  <div>
+                                    <div style={{ fontSize: 12, fontWeight: 700, color: '#374151' }}>{r.brand} · Log #{r.drop_num}{r.drop_label ? ` · Drop ${r.drop_label}` : ''}</div>
+                                    <div style={{ fontSize: 10, color: gray }}>{r.store} · Balance: {fmt$(r.balance_due, r.currency)} · Total: {fmt$(r.initial_total, r.currency)}</div>
+                                  </div>
+                                  {usePerRow ? (
+                                    <input type="number" step="0.01" placeholder="0.00"
+                                      value={perRowAmts.get(r.id) ?? ''}
+                                      onChange={e => {
+                                        const m = new Map(perRowAmts)
+                                        m.set(r.id, e.target.value)
+                                        setPerRowAmts(m)
+                                      }}
+                                      style={{ ...inp, width: 90, textAlign: 'right', fontWeight: 700 }} />
+                                  ) : (
+                                    <input type="number" step="0.01" placeholder="0.00"
+                                      value={quickPayAmt}
+                                      onChange={e => setQuickPayAmt(e.target.value)}
+                                      style={{ ...inp, width: 90, textAlign: 'right', fontWeight: 700 }} />
+                                  )}
+                                  <div style={{ fontSize: 10, color: gray, minWidth: 28 }}>{r.currency}</div>
                                 </div>
-                                {usePerRow ? (
-                                  <input type="number" step="0.01" placeholder="0.00"
-                                    value={perRowAmts.get(r.id) ?? ''}
-                                    onChange={e => {
-                                      const m = new Map(perRowAmts)
-                                      m.set(r.id, e.target.value)
-                                      setPerRowAmts(m)
-                                    }}
-                                    style={{ ...inp, width: 90, textAlign: 'right', fontWeight: 700 }} />
-                                ) : (
-                                  <input type="number" step="0.01" placeholder="0.00"
-                                    value={quickPayAmt}
-                                    onChange={e => setQuickPayAmt(e.target.value)}
-                                    style={{ ...inp, width: 90, textAlign: 'right', fontWeight: 700 }} />
-                                )}
-                                <div style={{ fontSize: 10, color: gray, minWidth: 28 }}>{r.currency}</div>
+                                {/* Invoice # + Note fields */}
+                                <div style={{ display: 'flex', gap: 6 }}>
+                                  <div style={{ flex: '0 0 120px' }}>
+                                    <input
+                                      value={perRowInvNums.get(r.id) ?? ''}
+                                      onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
+                                      placeholder="Invoice # (optional)"
+                                      style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600 }}
+                                    />
+                                  </div>
+                                  <div style={{ flex: 1 }}>
+                                    <input
+                                      value={perRowPayNotes.get(r.id) ?? ''}
+                                      onChange={e => { const m = new Map(perRowPayNotes); m.set(r.id, e.target.value); setPerRowPayNotes(m) }}
+                                      placeholder="Note (optional)"
+                                      style={{ ...inp, fontSize: 11, padding: '3px 7px' }}
+                                    />
+                                  </div>
+                                </div>
                               </div>
                             )
                           })}
@@ -3726,9 +3754,11 @@ export default function SeasonBookPage() {
                           for (const r of selectedRows) {
                             const amt = usePerRow ? (perRowAmts.get(r.id) ?? '') : quickPayAmt
                             if (!amt) continue
+                            const invNum = perRowInvNums.get(r.id) ?? ''
+                            const payNote = perRowPayNotes.get(r.id) ?? ''
                             // Always fetch fresh row data so deposit is current before adding
                             const { data: fresh } = await supabase.from('season_ledger').select('*').eq('id', r.id).maybeSingle()
-                            await addPayment(fresh ?? r, amt, quickPayDate)
+                            await addPayment(fresh ?? r, amt, quickPayDate, invNum, payNote)
                           }
                           // fetchRows already awaited inside addPayment — data is fresh before closing
                           setModal('invoice')
