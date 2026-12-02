@@ -1994,8 +1994,8 @@ export default function SeasonBookPage() {
                       </div>
 
                       {/* Rows table — Brand is first column */}
-                      <div className="sb-drop-table">
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
+                      <div className="sb-drop-table" style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', minWidth: 700, borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
                         <colgroup>
                           <col style={{ width: '18%' }} />{/* Brand */}
                           <col style={{ width: '14%' }} />{/* Log # */}
@@ -3805,9 +3805,14 @@ export default function SeasonBookPage() {
                         Cancel
                       </button>
                       <button
-                        disabled={selectedRows.length === 0 || !user || (usePerRow ? selectedRows.some(r => !perRowAmts.get(r.id)) : !quickPayAmt)}
+                        disabled={selectedRows.length === 0 || !user || (usePerRow ? selectedRows.some(r => !perRowAmts.get(r.id)) : !quickPayAmt) || selectedRows.some(r => { const inv = perRowInvNums.get(r.id); return inv && (invoicePayments.get(r.id) ?? []).some(p => p.invoice_num === inv) })}
                         onClick={async () => {
                           if (!user || selectedRows.length === 0) return
+                          // Block if any selected row has an already-paid invoice selected
+                          for (const r of selectedRows) {
+                            const inv = perRowInvNums.get(r.id)
+                            if (inv && (invoicePayments.get(r.id) ?? []).some(p => p.invoice_num === inv)) return
+                          }
                           for (const r of selectedRows) {
                             const amt = usePerRow ? (perRowAmts.get(r.id) ?? '') : quickPayAmt
                             if (!amt) continue
@@ -3820,7 +3825,7 @@ export default function SeasonBookPage() {
                           // fetchRows already awaited inside addPayment — data is fresh before closing
                           setModal('invoice')
                         }}
-                        style={{ background: purple, color: '#fff', border: 'none', borderRadius: 7, padding: '8px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: (selectedRows.length === 0 || (usePerRow ? selectedRows.some(r => !perRowAmts.get(r.id)) : !quickPayAmt)) ? 0.5 : 1 }}>
+                        style={{ background: purple, color: '#fff', border: 'none', borderRadius: 7, padding: '8px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: (selectedRows.length === 0 || (usePerRow ? selectedRows.some(r => !perRowAmts.get(r.id)) : !quickPayAmt) || selectedRows.some(r => { const inv = perRowInvNums.get(r.id); return inv && (invoicePayments.get(r.id) ?? []).some(p => p.invoice_num === inv) })) ? 0.5 : 1 }}>
                         Apply to {selectedRows.length > 0 ? `${selectedRows.length} Drop${selectedRows.length > 1 ? 's' : ''}` : 'Selected'}
                       </button>
                     </div>
