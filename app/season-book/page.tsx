@@ -746,6 +746,7 @@ export default function SeasonBookPage() {
         amount: row.deposit ?? 0,
         payment_date: row.payment_date ?? row.created_at.slice(0, 10),
         note: 'Recorded before history tracking',
+        invoice_num: null,
         created_at: row.created_at,
       }])
     } else {
