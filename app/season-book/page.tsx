@@ -6,7 +6,7 @@ function displayUser(id: string | null | undefined) {
   return USER_DISPLAY[id.toUpperCase()] ?? id
 }
 
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { useEffect, useState, useCallback, useRef, useMemo, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
@@ -3301,7 +3301,7 @@ export default function SeasonBookPage() {
                                           <span style={{ fontSize: 9, fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '.06em' }}>Received</span>
                                         </div>
                                         {(dRow.received_shipments ?? []).map((s, si) => (
-                                          <React.Fragment key={si}>
+                                          <Fragment key={si}>
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0 10px', padding: '3px 0', borderBottom: '1px solid #f9f9f9', alignItems: 'center' }}>
                                               <span style={{ fontSize: 11, color: '#0369a1' }}>
                                                 Drop {si + 1}{s.invoice_num ? <span style={{ color: '#93c5fd', fontSize: 10 }}> · INV {s.invoice_num}</span> : ''}
@@ -3323,7 +3323,7 @@ export default function SeasonBookPage() {
                                                 <span style={{ fontSize: 10, color: '#1d4ed8', fontWeight: 600, textAlign: 'right', minWidth: 60 }}>{fmt$(s.shipping!, dRow.currency)}</span>
                                               </div>
                                             )}
-                                          </React.Fragment>
+                                          </Fragment>
                                         ))}
                                         {(() => {
                                           const totalRec = (dRow.received_shipments ?? []).reduce((n, s) => n + (s.qty ?? 0), 0)
