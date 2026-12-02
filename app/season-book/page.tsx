@@ -3730,11 +3730,11 @@ export default function SeasonBookPage() {
                                               const ship = selInv ? (r.received_shipments ?? []).find(s => s.invoice_num === selInv) : null
                                               if (!ship) return null
                                               return (
-                                                <div style={{ marginTop: 4, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 5, padding: '4px 7px', fontSize: 10 }}>
-                                                  {ship.qty != null && <span style={{ color: '#374151', marginRight: 8 }}><span style={{ color: '#6b7280' }}>Qty </span><b>{ship.qty}</b></span>}
-                                                  {ship.amount != null && <span style={{ color: '#15803d', fontWeight: 700, marginRight: 8 }}>{fmt$(ship.amount, r.currency)}</span>}
-                                                  {(ship.duties ?? 0) > 0 && <span style={{ color: '#92400e', marginRight: 8 }}><span style={{ color: '#6b7280' }}>Duties </span>{fmt$(ship.duties!, r.currency)}</span>}
-                                                  {(ship.shipping ?? 0) > 0 && <span style={{ color: '#1d4ed8' }}><span style={{ color: '#6b7280' }}>Ship </span>{fmt$(ship.shipping!, r.currency)}</span>}
+                                                <div style={{ marginTop: 4, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 6, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                                                  {ship.qty != null && <span style={{ fontSize: 12, color: '#374151' }}><span style={{ color: '#6b7280', fontSize: 11 }}>Qty </span><b>{ship.qty}</b></span>}
+                                                  {ship.amount != null && <span style={{ fontSize: 13, color: '#15803d', fontWeight: 800 }}>{fmt$(ship.amount, r.currency)}</span>}
+                                                  {(ship.duties ?? 0) > 0 && <span style={{ fontSize: 12, color: '#92400e' }}><span style={{ color: '#6b7280', fontSize: 11 }}>Duties </span><b>{fmt$(ship.duties!, r.currency)}</b></span>}
+                                                  {(ship.shipping ?? 0) > 0 && <span style={{ fontSize: 12, color: '#1d4ed8' }}><span style={{ color: '#6b7280', fontSize: 11 }}>Ship </span><b>{fmt$(ship.shipping!, r.currency)}</b></span>}
                                                 </div>
                                               )
                                             })()}
