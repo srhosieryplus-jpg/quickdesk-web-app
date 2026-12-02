@@ -3742,13 +3742,24 @@ export default function SeasonBookPage() {
                                               const ship = selInv ? (r.received_shipments ?? []).find(s => s.invoice_num === selInv) : null
                                               if (!ship) return null
                                               return (
-                                                <div style={{ marginTop: 4, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 6, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'nowrap', overflowX: 'auto' }}>
-                                                  {ship.qty != null && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Qty: </span><b>{ship.qty}</b></span>}
-                                                  {ship.amount != null && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Amt: </span><b style={{ color: '#15803d' }}>{fmt$(ship.amount, r.currency)}</b></span>}
-                                                  {(ship.duties ?? 0) > 0 && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Duties: </span><b style={{ color: '#92400e' }}>{fmt$(ship.duties!, r.currency)}</b></span>}
-                                                  {(ship.shipping ?? 0) > 0 && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Ship: </span><b style={{ color: '#1d4ed8' }}>{fmt$(ship.shipping!, r.currency)}</b></span>}
-                                                  <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap', marginLeft: 'auto' }}><span style={{ color: '#6b7280' }}>Total: </span><b style={{ color: '#0369a1' }}>{fmt$((ship.amount ?? 0) + (ship.duties ?? 0) + (ship.shipping ?? 0), r.currency)}</b></span>
-                                                </div>
+                                                {(() => {
+                                                  const selInv2 = perRowInvNums.get(r.id)
+                                                  const alreadyPaid = selInv2 && (invoicePayments.get(r.id) ?? []).some(p => p.invoice_num === selInv2)
+                                                  return alreadyPaid ? (
+                                                    <div style={{ marginTop: 4, background: '#fef2f2', border: '1.5px solid #fca5a5', borderRadius: 6, padding: '7px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                      <span style={{ fontSize: 14 }}>⚠️</span>
+                                                      <span style={{ fontSize: 12, fontWeight: 700, color: '#dc2626' }}>Invoice {selInv2} was already paid</span>
+                                                    </div>
+                                                  ) : (
+                                                    <div style={{ marginTop: 4, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 6, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'nowrap', overflowX: 'auto' }}>
+                                                      {ship.qty != null && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Qty: </span><b>{ship.qty}</b></span>}
+                                                      {ship.amount != null && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Amt: </span><b style={{ color: '#15803d' }}>{fmt$(ship.amount, r.currency)}</b></span>}
+                                                      {(ship.duties ?? 0) > 0 && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Duties: </span><b style={{ color: '#92400e' }}>{fmt$(ship.duties!, r.currency)}</b></span>}
+                                                      {(ship.shipping ?? 0) > 0 && <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap' }}><span style={{ color: '#6b7280' }}>Ship: </span><b style={{ color: '#1d4ed8' }}>{fmt$(ship.shipping!, r.currency)}</b></span>}
+                                                      <span style={{ fontSize: 12, color: '#374151', whiteSpace: 'nowrap', marginLeft: 'auto' }}><span style={{ color: '#6b7280' }}>Total: </span><b style={{ color: '#0369a1' }}>{fmt$((ship.amount ?? 0) + (ship.duties ?? 0) + (ship.shipping ?? 0), r.currency)}</b></span>
+                                                    </div>
+                                                  )
+                                                })()}
                                               )
                                             })()}
                                           </>
