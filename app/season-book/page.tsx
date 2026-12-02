@@ -2108,22 +2108,15 @@ export default function SeasonBookPage() {
                             })
                           })}
                         </tbody>
-                        {/* Total Owed footer */}
-                        {vRows.length > 1 && (
-                          <tfoot>
-                            <tr style={{ background: totBal > 0.001 ? '#fef2f2' : '#f0fdf4', borderTop: `2px solid ${border}` }}>
-                              <td colSpan={seasonActive ? 9 : 9} style={{ padding: '6px 14px', fontSize: 11, fontWeight: 800, color: totBal > 0.001 ? '#dc2626' : '#166534', textAlign: 'right' }}>
-                                Total Owed
-                              </td>
-                              <td style={{ padding: '6px 10px', textAlign: 'right', fontSize: 13, fontWeight: 900, color: totBal > 0.001 ? '#dc2626' : '#166534' }}>
-                                {fmt$(totBal, (vRows[0]?.currency as Currency) ?? 'USD')}
-                              </td>
-                              {seasonActive && <td colSpan={2} />}
-                            </tr>
-                          </tfoot>
-                        )}
                       </table>
                       </div>{/* end sb-drop-table */}
+                        {/* Total Owed footer — outside scroll container so it's always visible */}
+                        {vRows.length > 1 && (
+                          <div style={{ background: totBal > 0.001 ? '#fef2f2' : '#f0fdf4', borderTop: `2px solid ${border}`, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 16, padding: '6px 14px' }}>
+                            <span style={{ fontSize: 11, fontWeight: 800, color: totBal > 0.001 ? '#dc2626' : '#166534' }}>Total Owed</span>
+                            <span style={{ fontSize: 13, fontWeight: 900, color: totBal > 0.001 ? '#dc2626' : '#166534' }}>{fmt$(totBal, (vRows[0]?.currency as Currency) ?? 'USD')}</span>
+                          </div>
+                        )}
 
                       {/* ── MOBILE CARDS ── */}
                       <div className="sb-drop-card">
