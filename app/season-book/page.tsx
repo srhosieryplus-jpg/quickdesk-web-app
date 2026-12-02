@@ -3717,13 +3717,28 @@ export default function SeasonBookPage() {
                                           </datalist>
                                         )}
                                         {shipInvNums.length > 0 ? (
-                                          <select
-                                            value={perRowInvNums.get(r.id) ?? ''}
-                                            onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
-                                            style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600, width: '100%' }}>
-                                            <option value="">— Invoice # —</option>
-                                            {shipInvNums.map(inv => <option key={inv} value={inv}>{inv}</option>)}
-                                          </select>
+                                          <>
+                                            <select
+                                              value={perRowInvNums.get(r.id) ?? ''}
+                                              onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
+                                              style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600, width: '100%' }}>
+                                              <option value="">— Invoice # —</option>
+                                              {shipInvNums.map(inv => <option key={inv} value={inv}>{inv}</option>)}
+                                            </select>
+                                            {(() => {
+                                              const selInv = perRowInvNums.get(r.id)
+                                              const ship = selInv ? (r.received_shipments ?? []).find(s => s.invoice_num === selInv) : null
+                                              if (!ship) return null
+                                              return (
+                                                <div style={{ marginTop: 4, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 5, padding: '4px 7px', fontSize: 10 }}>
+                                                  {ship.qty != null && <span style={{ color: '#374151', marginRight: 8 }}><span style={{ color: '#6b7280' }}>Qty </span><b>{ship.qty}</b></span>}
+                                                  {ship.amount != null && <span style={{ color: '#15803d', fontWeight: 700, marginRight: 8 }}>{fmt$(ship.amount, r.currency)}</span>}
+                                                  {(ship.duties ?? 0) > 0 && <span style={{ color: '#92400e', marginRight: 8 }}><span style={{ color: '#6b7280' }}>Duties </span>{fmt$(ship.duties!, r.currency)}</span>}
+                                                  {(ship.shipping ?? 0) > 0 && <span style={{ color: '#1d4ed8' }}><span style={{ color: '#6b7280' }}>Ship </span>{fmt$(ship.shipping!, r.currency)}</span>}
+                                                </div>
+                                              )
+                                            })()}
+                                          </>
                                         ) : (
                                           <input
                                             value={perRowInvNums.get(r.id) ?? ''}
