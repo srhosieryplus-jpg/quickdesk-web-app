@@ -2769,25 +2769,7 @@ export default function SeasonBookPage() {
                           onChange={e => upd({ initial_total: e.target.value })} style={inp} />
                       </div>
                     </div>
-                    {/* Row 2: Duties | Shipping | CC Fee */}
-                    <div className="sb-edit-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-                      <div>
-                        <label style={lbl}>Duties ({sym})</label>
-                        <input type="number" value={entry.duties} step="0.01" placeholder="0.00"
-                          onChange={e => upd({ duties: e.target.value })} style={inp} />
-                      </div>
-                      <div>
-                        <label style={lbl}>Shipping ({sym})</label>
-                        <input type="number" value={entry.shipping} step="0.01" placeholder="0.00"
-                          onChange={e => upd({ shipping: e.target.value })} style={inp} />
-                      </div>
-                      <div>
-                        <label style={lbl}>CC Fee ({sym})</label>
-                        <input type="number" value={entry.cc_fee} step="0.01" placeholder="0.00"
-                          onChange={e => upd({ cc_fee: e.target.value })} style={inp} />
-                      </div>
-                    </div>
-                    {/* Row 3: Deposit | Payment Date */}
+                    {/* Row 2: Deposit | Payment Date */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                       <div>
                         <label style={lbl}>Deposit ({sym})</label>
@@ -2807,6 +2789,51 @@ export default function SeasonBookPage() {
                       <label style={{ ...lbl, color: liveBal > 0.001 ? '#dc2626' : '#166534' }}>Balance Due</label>
                       <div style={{ fontSize: 15, fontWeight: 900, color: liveBal > 0.001 ? '#dc2626' : '#166534', padding: '4px 0' }}>
                         {sym}{liveBal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                    </div>
+                    {/* Row 3: Duties | Shipping | CC Fee — with + add buttons */}
+                    <div style={{ borderTop: '1.5px dashed #e5e7eb', paddingTop: 10, marginTop: 2 }}>
+                      <div style={{ fontSize: 9, fontWeight: 800, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 6 }}>Additional Fees</div>
+                      <div className="sb-edit-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                        {/* Duties */}
+                        <div>
+                          <label style={{ ...lbl, color: '#92400e' }}>Duties ({sym})</label>
+                          <div style={{ display: 'flex', gap: 3 }}>
+                            <input type="number" value={entry.duties} step="0.01" placeholder="0.00"
+                              onChange={e => upd({ duties: e.target.value })} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                            <button title="Add amount to duties" onClick={() => {
+                              const cur = parseFloat(entry.duties) || 0
+                              const add = parseFloat(prompt(`Add to Duties (${sym}${cur.toFixed(2)}):`) ?? '') || 0
+                              if (add) upd({ duties: (cur + add).toFixed(2) })
+                            }} style={{ fontSize: 10, fontWeight: 800, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d', borderRadius: 4, padding: '0 5px', cursor: 'pointer', flexShrink: 0 }}>+</button>
+                          </div>
+                        </div>
+                        {/* Shipping */}
+                        <div>
+                          <label style={{ ...lbl, color: '#1d4ed8' }}>Shipping ({sym})</label>
+                          <div style={{ display: 'flex', gap: 3 }}>
+                            <input type="number" value={entry.shipping} step="0.01" placeholder="0.00"
+                              onChange={e => upd({ shipping: e.target.value })} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                            <button title="Add amount to shipping" onClick={() => {
+                              const cur = parseFloat(entry.shipping) || 0
+                              const add = parseFloat(prompt(`Add to Shipping (${sym}${cur.toFixed(2)}):`) ?? '') || 0
+                              if (add) upd({ shipping: (cur + add).toFixed(2) })
+                            }} style={{ fontSize: 10, fontWeight: 800, background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 4, padding: '0 5px', cursor: 'pointer', flexShrink: 0 }}>+</button>
+                          </div>
+                        </div>
+                        {/* CC Fee */}
+                        <div>
+                          <label style={{ ...lbl, color: '#059669' }}>CC Fee ({sym})</label>
+                          <div style={{ display: 'flex', gap: 3 }}>
+                            <input type="number" value={entry.cc_fee} step="0.01" placeholder="0.00"
+                              onChange={e => upd({ cc_fee: e.target.value })} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                            <button title="Add amount to CC fee" onClick={() => {
+                              const cur = parseFloat(entry.cc_fee) || 0
+                              const add = parseFloat(prompt(`Add to CC Fee (${sym}${cur.toFixed(2)}):`) ?? '') || 0
+                              if (add) upd({ cc_fee: (cur + add).toFixed(2) })
+                            }} style={{ fontSize: 10, fontWeight: 800, background: '#ecfdf5', color: '#059669', border: '1px solid #6ee7b7', borderRadius: 4, padding: '0 5px', cursor: 'pointer', flexShrink: 0 }}>+</button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -2913,20 +2940,37 @@ export default function SeasonBookPage() {
                           </div>
                         ) : (
                           /* Saved log entry display */
-                          <div style={{ background: '#fff', border: '1px solid #e0f2fe', borderRadius: 7, padding: '6px 8px', marginBottom: 5, display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
-                                <span style={{ fontSize: 9, fontWeight: 800, color: '#fff', background: '#0369a1', borderRadius: 3, padding: '1px 5px', textTransform: 'uppercase', letterSpacing: '.04em', flexShrink: 0 }}>Drop {i + 1}</span>
-                                {s.invoice_num && <span style={{ fontSize: 11, fontWeight: 700, color: '#0369a1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>INV {s.invoice_num}</span>}
+                          <div style={{ background: '#fff', border: '1px solid #e0f2fe', borderRadius: 7, padding: '6px 8px', marginBottom: 5 }}>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
+                                  <span style={{ fontSize: 9, fontWeight: 800, color: '#fff', background: '#0369a1', borderRadius: 3, padding: '1px 5px', textTransform: 'uppercase', letterSpacing: '.04em', flexShrink: 0 }}>Drop {i + 1}</span>
+                                  {s.invoice_num && <span style={{ fontSize: 11, fontWeight: 700, color: '#0369a1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>INV {s.invoice_num}</span>}
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 8px', fontSize: 11 }}>
+                                  {s.qty && <span style={{ color: '#374151' }}><span style={{ color: '#6b7280', fontSize: 10 }}>Qty </span><b>{s.qty}</b></span>}
+                                  {s.amount && <span style={{ color: '#15803d', fontWeight: 600 }}>{fmt$(parseFloat(s.amount), editRow.currency as Currency)}</span>}
+                                  {s.duties && <span style={{ color: '#92400e' }}><span style={{ fontSize: 10 }}>Duties </span>{fmt$(parseFloat(s.duties), editRow.currency as Currency)}</span>}
+                                  {s.shipping && <span style={{ color: '#1d4ed8' }}><span style={{ fontSize: 10 }}>Ship </span>{fmt$(parseFloat(s.shipping), editRow.currency as Currency)}</span>}
+                                </div>
                               </div>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 8px', fontSize: 11 }}>
-                                {s.qty && <span style={{ color: '#374151' }}><span style={{ color: '#6b7280', fontSize: 10 }}>Qty </span><b>{s.qty}</b></span>}
-                                {s.amount && <span style={{ color: '#15803d', fontWeight: 600 }}>{fmt$(parseFloat(s.amount), editRow.currency as Currency)}</span>}
-                                {s.duties && <span style={{ color: '#92400e' }}><span style={{ fontSize: 10 }}>Duties </span>{fmt$(parseFloat(s.duties), editRow.currency as Currency)}</span>}
-                                {s.shipping && <span style={{ color: '#1d4ed8' }}><span style={{ fontSize: 10 }}>Ship </span>{fmt$(parseFloat(s.shipping), editRow.currency as Currency)}</span>}
-                              </div>
+                              <button onClick={() => setEditingShipmentIdx(i)} style={{ fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', padding: '1px 3px', flexShrink: 0 }} title="Edit">✏️</button>
                             </div>
-                            <button onClick={() => setEditingShipmentIdx(i)} style={{ fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', padding: '1px 3px', flexShrink: 0 }} title="Edit">✏️</button>
+                            {/* Linked PDF slips that match this invoice # */}
+                            {s.invoice_num && (() => {
+                              const linked = (editRow.packing_slips ?? []).filter(p => p.invoice_num === s.invoice_num)
+                              if (!linked.length) return null
+                              return (
+                                <div style={{ marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                  {linked.map((p, pi) => (
+                                    <a key={pi} href={p.url} target="_blank" rel="noopener noreferrer"
+                                      style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: 4, padding: '2px 7px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      📄 {p.name || `Slip ${pi + 1}`}
+                                    </a>
+                                  ))}
+                                </div>
+                              )
+                            })()}
                           </div>
                         )}
                       </div>
