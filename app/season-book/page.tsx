@@ -3705,24 +3705,45 @@ export default function SeasonBookPage() {
                                   <div style={{ fontSize: 10, color: gray, minWidth: 28 }}>{r.currency}</div>
                                 </div>
                                 {/* Invoice # + Note fields */}
-                                <div style={{ display: 'flex', gap: 6 }}>
-                                  <div style={{ flex: '0 0 120px' }}>
-                                    <input
-                                      value={perRowInvNums.get(r.id) ?? ''}
-                                      onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
-                                      placeholder="Invoice # (optional)"
-                                      style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600 }}
-                                    />
-                                  </div>
-                                  <div style={{ flex: 1 }}>
-                                    <input
-                                      value={perRowPayNotes.get(r.id) ?? ''}
-                                      onChange={e => { const m = new Map(perRowPayNotes); m.set(r.id, e.target.value); setPerRowPayNotes(m) }}
-                                      placeholder="Note (optional)"
-                                      style={{ ...inp, fontSize: 11, padding: '3px 7px' }}
-                                    />
-                                  </div>
-                                </div>
+                                {(() => {
+                                  const shipInvNums = (r.received_shipments ?? []).map(s => s.invoice_num).filter(Boolean) as string[]
+                                  const listId = `inv-list-${r.id}`
+                                  return (
+                                    <div style={{ display: 'flex', gap: 6 }}>
+                                      <div style={{ flex: '0 0 150px' }}>
+                                        {shipInvNums.length > 0 && (
+                                          <datalist id={listId}>
+                                            {shipInvNums.map(inv => <option key={inv} value={inv} />)}
+                                          </datalist>
+                                        )}
+                                        {shipInvNums.length > 0 ? (
+                                          <select
+                                            value={perRowInvNums.get(r.id) ?? ''}
+                                            onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
+                                            style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600, width: '100%' }}>
+                                            <option value="">— Invoice # —</option>
+                                            {shipInvNums.map(inv => <option key={inv} value={inv}>{inv}</option>)}
+                                          </select>
+                                        ) : (
+                                          <input
+                                            value={perRowInvNums.get(r.id) ?? ''}
+                                            onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
+                                            placeholder="Invoice # (optional)"
+                                            style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600 }}
+                                          />
+                                        )}
+                                      </div>
+                                      <div style={{ flex: 1 }}>
+                                        <input
+                                          value={perRowPayNotes.get(r.id) ?? ''}
+                                          onChange={e => { const m = new Map(perRowPayNotes); m.set(r.id, e.target.value); setPerRowPayNotes(m) }}
+                                          placeholder="Note (optional)"
+                                          style={{ ...inp, fontSize: 11, padding: '3px 7px' }}
+                                        />
+                                      </div>
+                                    </div>
+                                  )
+                                })()}
                               </div>
                             )
                           })}
