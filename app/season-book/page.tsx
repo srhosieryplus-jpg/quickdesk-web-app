@@ -1111,7 +1111,7 @@ export default function SeasonBookPage() {
     const saved = row.received_shipments ?? (
       // Migrate old single-entry fields if present
       (row.invoice_num || row.received_qty != null || row.received_amount != null)
-        ? [{ invoice_num: row.invoice_num ?? '', qty: row.received_qty != null ? String(row.received_qty) : '', amount: row.received_amount != null ? String(row.received_amount) : '' }]
+        ? [{ invoice_num: row.invoice_num ?? '', qty: row.received_qty != null ? String(row.received_qty) : '', amount: row.received_amount != null ? String(row.received_amount) : '', duties: null, shipping: null }]
         : []
     )
     setShipments(saved.map(s => ({ invoice_num: s.invoice_num, qty: s.qty != null ? String(s.qty) : '', amount: s.amount != null ? String(s.amount) : '', duties: s.duties != null ? String(s.duties) : '', shipping: s.shipping != null ? String(s.shipping) : '' })))
