@@ -3720,7 +3720,19 @@ export default function SeasonBookPage() {
                                           <>
                                             <select
                                               value={perRowInvNums.get(r.id) ?? ''}
-                                              onChange={e => { const m = new Map(perRowInvNums); m.set(r.id, e.target.value); setPerRowInvNums(m) }}
+                                              onChange={e => {
+                                                const inv = e.target.value
+                                                const m = new Map(perRowInvNums); m.set(r.id, inv); setPerRowInvNums(m)
+                                                // Auto-fill amount with shipment total (amount + duties + shipping)
+                                                const ship = inv ? (r.received_shipments ?? []).find(s => s.invoice_num === inv) : null
+                                                if (ship) {
+                                                  const total = (ship.amount ?? 0) + (ship.duties ?? 0) + (ship.shipping ?? 0)
+                                                  if (total > 0) {
+                                                    setUsePerRow(true)
+                                                    const am = new Map(perRowAmts); am.set(r.id, total.toFixed(2)); setPerRowAmts(am)
+                                                  }
+                                                }
+                                              }}
                                               style={{ ...inp, fontSize: 11, padding: '3px 7px', color: '#1e40af', fontWeight: 600, width: '100%' }}>
                                               <option value="">— Invoice # —</option>
                                               {shipInvNums.map(inv => <option key={inv} value={inv}>{inv}</option>)}
