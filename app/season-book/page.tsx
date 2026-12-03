@@ -1613,6 +1613,19 @@ export default function SeasonBookPage() {
               </button>
               {showAdminMenu && (
                 <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: '#fff', border: `1.5px solid ${border}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 400, minWidth: 190, overflow: 'hidden' }}>
+                  {/* Sync Deposits */}
+                  <button onClick={async () => {
+                    setShowAdminMenu(false)
+                    if (!window.confirm('Re-sync all deposits from payment history?\n\nThis fixes any rows where the deposit shows $0 but payments exist. Rows already correct are untouched.')) return
+                    showToast('⏳ Syncing deposits…', 'ok')
+                    const res = await fetch('/api/sync-deposits', { method: 'POST' })
+                    const json = await res.json()
+                    if (json.error) { showToast('❌ ' + json.error, 'err'); return }
+                    showToast(`✅ Fixed ${json.fixed} row${json.fixed !== 1 ? 's' : ''} · ${json.skipped} already correct`)
+                    fetchRows(season, user!)
+                  }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: 12, fontWeight: 700, background: 'none', border: 'none', borderBottom: `1px solid ${border}`, cursor: 'pointer', color: '#374151' }}>
+                    🔄 Sync Deposits
+                  </button>
                   {/* Change History */}
                   <button onClick={async () => {
                     setShowAdminMenu(false)
