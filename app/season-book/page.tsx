@@ -2425,13 +2425,21 @@ export default function SeasonBookPage() {
                       </select>
                     </div>
                     <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {/* Row 1: Order # + Drop Name */}
+                      {/* Row 1: Order # + Invoice # */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                         <div>
                           <label style={lbl}>Order #</label>
                           <input value={entry.order_num} placeholder="ORD-001"
                             onChange={e => upd({ order_num: e.target.value })} style={inp} />
                         </div>
+                        <div>
+                          <label style={lbl}>Invoice #</label>
+                          <input value={entry.invoice_num} placeholder="INV-001"
+                            onChange={e => upd({ invoice_num: e.target.value })} style={inp} />
+                        </div>
+                      </div>
+                      {/* Row 1b: Drop Name */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
                         <div>
                           <label style={lbl}>Drop Name</label>
                           {(entry.drop_name && !dropNamesInSeason.includes(entry.drop_name)) ? (
@@ -2607,6 +2615,13 @@ export default function SeasonBookPage() {
                       <input value={entry.order_num} placeholder="ORD-001"
                         onChange={e => upd({ order_num: e.target.value })} style={inp} />
                     </div>
+                    <div>
+                      <label style={lbl}>Invoice #</label>
+                      <input value={entry.invoice_num} placeholder="INV-001"
+                        onChange={e => upd({ invoice_num: e.target.value })} style={inp} />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
                     <div>
                       <label style={lbl}>Drop Name</label>
                       {(entry.drop_name && entry.drop_name !== '\0' && !dropNamesInSeason.includes(entry.drop_name)) ? (
