@@ -1122,7 +1122,6 @@ export default function SeasonBookPage() {
 
   // ── Open edit modal ────────────────────────────────────────────────────────
   function openEdit(row: LedgerRow) {
-    if (!canEdit) { setModal('invoice'); setEditRow(row); return } // read-only: open invoice panel instead
     setEditRow(row)
     const saved = row.received_shipments ?? (
       // Migrate old single-entry fields if present
@@ -2667,9 +2666,69 @@ export default function SeasonBookPage() {
                 </div>
               )}
               <div className="modal-body sb-edit-flex" style={{ opacity: isCancelled ? 0.7 : 1, display: 'flex', gap: 0, padding: 0 }}>
-              {/* ── LEFT: edit form ── */}
+              {/* ── LEFT: edit form or read-only view ── */}
               <div className="sb-edit-form" style={{ flex: 1, minWidth: 0, padding: '16px 18px', borderRight: `2px solid #ede9fe` }}>
 
+              {!canEdit ? (
+                /* ── READ-ONLY view for non-editors ── */
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {/* Reference */}
+                  <div>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      {[['Order #', entry.order_num], ['Invoice #', entry.invoice_num], ['Drop Name', entry.drop_name], ['Vendor ID', editRow.vendor_id], ['Brand', editRow.brand]].map(([label, val]) => (
+                        <div key={label as string}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: val ? '#111' : '#d1d5db' }}>{val || '—'}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ height: 1, background: border }} />
+                  {/* Financials */}
+                  <div>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Financials</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                      {[
+                        ['Currency', entry.currency],
+                        ['Units', entry.units],
+                        ['Initial Total', entry.initial_total ? `${sym}${parseFloat(entry.initial_total).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'],
+                        ['Deposit', entry.deposit ? `${sym}${parseFloat(entry.deposit).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'],
+                        ['Payment Date', entry.payment_date || '—'],
+                      ].map(([label, val]) => (
+                        <div key={label as string}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{val || '—'}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ marginTop: 10 }}>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: liveBal > 0.001 ? '#dc2626' : '#166534', marginBottom: 2 }}>Balance Due</div>
+                      <div style={{ fontSize: 16, fontWeight: 900, color: liveBal > 0.001 ? '#dc2626' : '#166534' }}>{sym}{liveBal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                    </div>
+                    {(parseFloat(entry.duties) > 0 || parseFloat(entry.shipping) > 0 || parseFloat(entry.cc_fee) > 0) && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1.5px dashed #e5e7eb' }}>
+                        {[['Duties', entry.duties], ['Shipping', entry.shipping], ['CC Fee', entry.cc_fee]].map(([label, val]) => (
+                          <div key={label as string}>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{val ? `${sym}${parseFloat(val).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {entry.comment && (
+                    <>
+                      <div style={{ height: 1, background: border }} />
+                      <div>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 4 }}>Comment</div>
+                        <div style={{ fontSize: 13, color: '#374151' }}>{entry.comment}</div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <>
                 {/* Section 1: Reference fields */}
                 <div style={{ marginBottom: 14 }}>
                   <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
@@ -2936,6 +2995,8 @@ export default function SeasonBookPage() {
                 </div>
 
                 {/* Invoice PDF(s) only — packing slips moved to side panel */}
+                </>
+              )}{/* end canEdit else */}
 
               </div>{/* end left col */}
 
