@@ -274,7 +274,7 @@ function SlipPill({ slip, row, onUpdated }: { slip: { url: string; name: string;
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
       <a href={slip.url} target="_blank" rel="noopener noreferrer"
-        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 6px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 6px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         📄 {slip.name || 'Slip'}
       </a>
       <button onClick={() => { setConfirming(true); setPw(''); setPwErr(false) }}
@@ -3053,7 +3053,7 @@ export default function SeasonBookPage() {
                   color, borderBottom: `1.5px solid ${borderColor}`, paddingBottom: 4, marginBottom: 7, marginTop: 14,
                 })
                 return (
-                  <div className="sb-edit-panel" style={{ width: 200, minWidth: 200, background: '#faf8ff', padding: '14px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', borderRadius: '0 0 12px 0' }}>
+                  <div className="sb-edit-panel" style={{ width: 240, minWidth: 240, background: '#faf8ff', padding: '14px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', borderRadius: '0 0 12px 0' }}>
 
                     {/* Invoice # / Packing Slips */}
                     <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0369a1', borderBottom: '1.5px solid #bae6fd', paddingBottom: 4, marginBottom: 7 }}>📦 Invoice #</div>
