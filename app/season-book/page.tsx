@@ -818,6 +818,8 @@ export default function SeasonBookPage() {
   }
 
   const isAdmin = user?.store === 'ALL'
+  // Edit access: STAR (admin), MG, JG only — everyone else is read-only
+  const canEdit = ['STAR', 'MG', 'JG'].includes(user?.userid?.toUpperCase() ?? '')
   // Payment/history/deposit access: STAR (admin) and MG only
   const canPay = ['STAR', 'MG'].includes(user?.userid?.toUpperCase() ?? '')
   const canSmartPaste = user?.userid?.toUpperCase() === 'STAR'
@@ -1120,6 +1122,7 @@ export default function SeasonBookPage() {
 
   // ── Open edit modal ────────────────────────────────────────────────────────
   function openEdit(row: LedgerRow) {
+    if (!canEdit) { setModal('invoice'); setEditRow(row); return } // read-only: open invoice panel instead
     setEditRow(row)
     const saved = row.received_shipments ?? (
       // Migrate old single-entry fields if present
@@ -1669,7 +1672,7 @@ export default function SeasonBookPage() {
             </div>
           )}
 
-          <button className="sb-new-btn" onClick={() => {
+          {canEdit && <button className="sb-new-btn" onClick={() => {
               if (cutoffInEffect && !isAdmin) {
                 alert('⚠️ Cut-Off is in effect.\n\nPlease reach out to Manager to approve logging this invoice.')
                 return
@@ -1678,7 +1681,7 @@ export default function SeasonBookPage() {
             }}
             style={{ background: '#fff', color: purpleD, border: 'none', borderRadius: 7, padding: '6px 14px', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
             + New
-          </button>
+          </button>}
           {canSmartPaste && <button onClick={() => { setPasteText(''); setPasteRows([]); setPasteParsed(false); setModal('smart-paste') }}
             style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', border: '1.5px solid rgba(255,255,255,0.4)', borderRadius: 7, padding: '6px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
             📋 Smart Paste
@@ -2024,6 +2027,7 @@ export default function SeasonBookPage() {
                         }}
                         onContextMenu={e => {
                           e.preventDefault()
+                          if (!canEdit) return
                           if (brands.length === 1) {
                             setBrandCtxMenu({ x: e.clientX, y: e.clientY, brand: brands[0], vendorId: vid === '—' ? '' : vid, editMode: false })
                             setBrandCtxEditBrand(brands[0])
@@ -2111,7 +2115,7 @@ export default function SeasonBookPage() {
                                   style={{ cursor: 'pointer', borderBottom: `1px solid #f3f4f6` }}
                                   onMouseEnter={e => (e.currentTarget.style.background = '#faf8ff')}
                                   onMouseLeave={e => (e.currentTarget.style.background = '')}
-                                  onContextMenu={e => { e.preventDefault(); setRowCtxMenu({ x: e.clientX, y: e.clientY, rows: dropRows }); setRowCtxDelMode(false); setRowCtxDelPw(''); setRowCtxDelErr(false) }}>
+                                  onContextMenu={e => { e.preventDefault(); if (!canEdit) return; setRowCtxMenu({ x: e.clientX, y: e.clientY, rows: dropRows }); setRowCtxDelMode(false); setRowCtxDelPw(''); setRowCtxDelErr(false) }}>
                                   <td style={{ padding: '8px 14px', fontSize: 11, fontWeight: 700, color: purpleD, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {brand}
                                   </td>
@@ -2462,8 +2466,10 @@ export default function SeasonBookPage() {
               {/* Per-store blocks */}
               {formStores.map((entry, idx) => {
                 const sym = CURRENCY_SYMBOLS[entry.currency]
-                const upd = (patch: Partial<StoreEntry>) =>
+                const upd = (patch: Partial<StoreEntry>) => {
+                  if (!canEdit) return
                   setFormStores(prev => prev.map((p, i) => i === idx ? { ...p, ...patch } : p))
+                }
                 return (
                   <div key={entry.store} style={{ border: `2px solid ${border}`, borderRadius: 10, marginBottom: 12, overflow: 'hidden' }}>
                     {/* Store header bar */}
@@ -2620,8 +2626,10 @@ export default function SeasonBookPage() {
         const maxDrop = existingDrops.length > 0 ? Math.max(...existingDrops.map(r => r.drop_num)) : 0
         const entry = formStores[0]
         const sym = CURRENCY_SYMBOLS[entry.currency]
-        const upd = (patch: Partial<StoreEntry>) =>
+        const upd = (patch: Partial<StoreEntry>) => {
+          if (!canEdit) return
           setFormStores(prev => prev.map((p, i) => i === 0 ? { ...p, ...patch } : p))
+        }
         const init = parseFloat(entry.initial_total) || 0
         const dep  = parseFloat(entry.deposit) || 0
         const dut  = parseFloat(entry.duties) || 0
@@ -2653,6 +2661,11 @@ export default function SeasonBookPage() {
                 <button onClick={() => setModal('none')} style={{ background: 'none', border: 'none', fontSize: 20, color: gray, cursor: 'pointer' }}>✕</button>
               </div>
 
+              {!canEdit && (
+                <div style={{ background: '#fefce8', borderBottom: '1.5px solid #fde68a', padding: '7px 18px', fontSize: 11, fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  👁 View only — contact Steph or MG to make changes
+                </div>
+              )}
               <div className="modal-body sb-edit-flex" style={{ opacity: isCancelled ? 0.7 : 1, display: 'flex', gap: 0, padding: 0 }}>
               {/* ── LEFT: edit form ── */}
               <div className="sb-edit-form" style={{ flex: 1, minWidth: 0, padding: '16px 18px', borderRight: `2px solid #ede9fe` }}>
@@ -3238,15 +3251,15 @@ export default function SeasonBookPage() {
                     style={{ background: '#ede9fe', color: purpleD, border: `1.5px solid ${border}`, borderRadius: 7, padding: '6px 12px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
                     + Drop {maxDrop + 1}
                   </button>
-                  <button
+                  {canEdit && <button
                     onClick={async () => { await toggleCancelled(editRow); setModal('none') }}
                     style={{ background: isCancelled ? '#f0fdf4' : '#fff5f5', color: isCancelled ? '#166534' : '#dc2626', border: `1.5px solid ${isCancelled ? '#86efac' : '#fca5a5'}`, borderRadius: 7, padding: '6px 12px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
                     {isCancelled ? '✓ Uncancel' : '🚫 Cancel Drop'}
-                  </button>
+                  </button>}
                 </div>
                 {/* Right: delete + dismiss + save */}
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  {!editDelMode ? (
+                  {canEdit && (!editDelMode ? (
                     <button onClick={() => { setEditDelMode(true); setEditDelPw(''); setEditDelErr(false) }} disabled={saving}
                       style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 7, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                       🗑 Delete
@@ -3269,15 +3282,15 @@ export default function SeasonBookPage() {
                       <button onClick={() => { setEditDelMode(false); setEditDelPw(''); setEditDelErr(false) }}
                         style={{ background: 'none', border: 'none', fontSize: 16, cursor: 'pointer', color: '#9ca3af', padding: '2px 4px' }}>✕</button>
                     </div>
-                  )}
+                  ))}
                   <button onClick={() => { setModal('none'); setEditDelMode(false); setEditDelPw('') }} disabled={saving}
                     style={{ background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: 7, padding: '7px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                     Dismiss
                   </button>
-                  <button onClick={saveEdit} disabled={saving}
+                  {canEdit && <button onClick={saveEdit} disabled={saving}
                     style={{ background: purple, color: '#fff', border: 'none', borderRadius: 7, padding: '7px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
                     {saving ? 'Saving…' : 'Save Changes'}
-                  </button>
+                  </button>}
                 </div>
               </div>
 
