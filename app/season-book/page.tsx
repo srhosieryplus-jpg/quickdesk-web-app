@@ -1505,7 +1505,13 @@ export default function SeasonBookPage() {
           .modal-head { flex-shrink: 0; }
           .modal-body { overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
           .sb-edit-flex { flex-direction: column !important; }
-          .sb-edit-form { border-right: none !important; border-bottom: 2px solid #ede9fe; }
+          .sb-edit-form { border-right: none !important; border-bottom: 2px solid #ede9fe; padding: 10px 12px !important; }
+          .sb-edit-form input, .sb-edit-form select, .sb-edit-form textarea { font-size: 11px !important; padding: 4px 6px !important; }
+          .sb-edit-form label { font-size: 9px !important; margin-bottom: 2px !important; }
+          .sb-edit-form > div { margin-bottom: 8px !important; }
+          .sb-edit-form .sb-section-head { font-size: 8px !important; margin-bottom: 4px !important; }
+          .sb-financials { gap: 5px !important; }
+          .sb-financials-grid { gap: 5px !important; }
           .sb-edit-panel { width: 100% !important; min-width: 0 !important; border-radius: 0 0 12px 12px !important; background: #eff6ff !important; padding: 18px 16px !important; border-top: 3px solid #7dd3fc !important; }
           .sb-inv-head { font-size: 14px !important; padding-bottom: 8px !important; margin-bottom: 12px !important; }
           .sb-ro-wrap { gap: 8px !important; }
@@ -2796,7 +2802,7 @@ export default function SeasonBookPage() {
                 <>
                 {/* Section 1: Reference fields */}
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
+                  <div className="sb-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
                   <div className="sb-edit-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     <div>
                       <label style={lbl}>Order #</label>
@@ -2949,7 +2955,7 @@ export default function SeasonBookPage() {
 
                 {/* Section 2: Financials — 2 column layout */}
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Financials</div>
+                  <div className="sb-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Financials</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {/* Row 1: Cur | Units | Initial Total */}
                     <div style={{ display: 'grid', gridTemplateColumns: '56px 1fr 1fr', gap: 8 }}>
@@ -2996,7 +3002,7 @@ export default function SeasonBookPage() {
                     </div>
                     {/* Row 3: Duties | Shipping | CC Fee — with + add buttons */}
                     <div style={{ borderTop: '1.5px dashed #e5e7eb', paddingTop: 10, marginTop: 2 }}>
-                      <div style={{ fontSize: 9, fontWeight: 800, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 6 }}>Additional Fees</div>
+                      <div className="sb-section-head" style={{ fontSize: 9, fontWeight: 800, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 6 }}>Additional Fees</div>
                       <div className="sb-edit-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                         {/* Duties */}
                         <div>
