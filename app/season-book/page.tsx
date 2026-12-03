@@ -1311,18 +1311,19 @@ export default function SeasonBookPage() {
     const shp    = row.shipping ?? 0
     const ccf    = row.cc_fee ?? 0
     const newBal = init - newDep + dut + shp + ccf
-    const { error } = await supabase.from('season_ledger').update({
+    const { error, count } = await supabase.from('season_ledger').update({
       deposit: newDep, balance_due: newBal,
       payment_date: safeDate(date || row.payment_date || today()),
       updated_at: new Date().toISOString(),
-    }).eq('id', row.id)
-    if (error) { showToast('❌ ' + error.message, 'err'); return }
+    }, { count: 'exact' }).eq('id', row.id)
+    if (error) { showToast('❌ Ledger update failed: ' + error.message, 'err'); return }
+    if (count === 0) { showToast('❌ Payment saved to history but ledger not updated — check row permissions.', 'err') }
     // Also log to season_payments for history (non-fatal if table doesn't exist yet)
     const paymentRow: Record<string, unknown> = { ledger_id: row.id, amount: addDep, payment_date: safeDate(date || today()) }
     if (invoiceNum?.trim()) paymentRow.invoice_num = invoiceNum.trim()
     if (note?.trim()) paymentRow.note = note.trim()
     await supabase.from('season_payments').insert(paymentRow)
-    showToast('✅ Payment recorded')
+    if (count !== 0) showToast('✅ Payment recorded')
     await fetchRows(season, user)
   }
 
