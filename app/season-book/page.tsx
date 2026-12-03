@@ -256,7 +256,7 @@ function InvoiceAttachment({ row, onUpdated }: { row: LedgerRow; onUpdated: () =
 }
 
 // ── Packing slip / Invoice attachment (side panel) ────────────────────────
-function PackingSlipAttachment({ row, onUpdated }: { row: LedgerRow; onUpdated: () => void }) {
+function PackingSlipAttachment({ row, onUpdated, autoInvoiceNum }: { row: LedgerRow; onUpdated: () => void; autoInvoiceNum?: string }) {
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const [delTarget, setDelTarget] = useState<string | null>(null)
@@ -276,7 +276,7 @@ function PackingSlipAttachment({ row, onUpdated }: { row: LedgerRow; onUpdated: 
     const { data: urlData } = supabase.storage.from('invoices').getPublicUrl(path)
     const url = `${urlData.publicUrl}?v=${Date.now()}`
     const displayName = file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Packing Slip'
-    const updated = [...slips, { url, name: displayName, uploaded_at: new Date().toISOString(), invoice_num: '' }]
+    const updated = [...slips, { url, name: displayName, uploaded_at: new Date().toISOString(), invoice_num: autoInvoiceNum ?? '' }]
     await supabase.from('season_ledger').update({ packing_slips: updated }).eq('id', row.id)
     setUploading(false)
     onUpdated()
@@ -2961,7 +2961,7 @@ export default function SeasonBookPage() {
                               const allSlips = editRow.packing_slips ?? []
                               const onlyOneDrop = shipments.length === 1
                               const linked = onlyOneDrop
-                                ? allSlips  // single drop: show all slips
+                                ? allSlips
                                 : allSlips.filter(p => s.invoice_num && p.invoice_num === s.invoice_num)
                               if (!linked.length) return null
                               return (
@@ -2975,6 +2975,18 @@ export default function SeasonBookPage() {
                                 </div>
                               )
                             })()}
+                            {/* Attach slip button inside each drop card */}
+                            <div style={{ marginTop: 5 }}>
+                              <PackingSlipAttachment
+                                row={editRow}
+                                autoInvoiceNum={s.invoice_num || undefined}
+                                onUpdated={async () => {
+                                  await fetchRows(season, user!)
+                                  const { data } = await supabase.from('season_ledger').select('*').eq('id', editRow.id).single()
+                                  if (data) setEditRow(data as LedgerRow)
+                                }}
+                              />
+                            </div>
                           </div>
                         )}
                       </div>
@@ -3075,12 +3087,6 @@ export default function SeasonBookPage() {
                         </div>
                       )
                     })()}
-
-                    <PackingSlipAttachment row={editRow} onUpdated={async () => {
-                      await fetchRows(season, user!)
-                      const { data } = await supabase.from('season_ledger').select('*').eq('id', editRow.id).single()
-                      if (data) setEditRow(data as LedgerRow)
-                    }} />
 
                     {/* PO # from active season module */}
                     {(() => {
