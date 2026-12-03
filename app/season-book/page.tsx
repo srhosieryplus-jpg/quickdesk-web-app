@@ -1608,7 +1608,7 @@ export default function SeasonBookPage() {
                     setChangeHistLoading(true)
                     const { data, error } = await supabase
                       .from('season_ledger')
-                      .select('id,brand,store,order_num,invoice_num,po_no,updated_at,created_at,season')
+                      .select('id,brand,store,order_num,invoice_num,updated_at,created_at,season')
                       .eq('season', season)
                       .order('updated_at', { ascending: false })
                       .limit(60)
