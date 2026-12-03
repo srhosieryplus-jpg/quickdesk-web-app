@@ -2718,30 +2718,41 @@ export default function SeasonBookPage() {
 
               {!canEdit ? (
                 /* ── READ-ONLY view for non-editors ── */
-                <div className="sb-ro-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  {/* Reference */}
+                <div className="sb-ro-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {/* Row 1: Vendor ID · Brand */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    {[['Vendor ID', editRow.vendor_id], ['Brand', editRow.brand]].map(([label, val]) => (
+                      <div key={label as string}>
+                        <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                        <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: val ? '#111' : '#d1d5db' }}>{val || '—'}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Row 2: Order # */}
                   <div>
-                    <div className="sb-ro-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      {[['Order #', entry.order_num], ['Invoice #', entry.invoice_num], ['Drop Name', entry.drop_name], ['Vendor ID', editRow.vendor_id], ['Brand', editRow.brand]].map(([label, val]) => (
-                        <div key={label as string}>
-                          <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
-                          <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: val ? '#111' : '#d1d5db' }}>{val || '—'}</div>
-                        </div>
-                      ))}
-                    </div>
+                    <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>Order #</div>
+                    <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: entry.order_num ? '#111' : '#d1d5db' }}>{entry.order_num || '—'}</div>
+                  </div>
+                  <div style={{ height: 1, background: border }} />
+                  {/* Row 3: Invoice # · Drop Name */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    {[['Invoice #', entry.invoice_num], ['Drop Name', entry.drop_name]].map(([label, val]) => (
+                      <div key={label as string}>
+                        <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                        <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: val ? '#111' : '#d1d5db' }}>{val || '—'}</div>
+                      </div>
+                    ))}
                   </div>
                   <div style={{ height: 1, background: border }} />
                   {/* Financials */}
                   <div>
-                    <div className="sb-ro-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Financials</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                    <div className="sb-ro-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>Financials</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                       {[
                         ['Currency', entry.currency],
                         ['Units', entry.units],
                         ['Initial Total', entry.initial_total ? `${sym}${parseFloat(entry.initial_total).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'],
                         ['Deposit', entry.deposit ? `${sym}${parseFloat(entry.deposit).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'],
-                        ['Payment Date', entry.payment_date || '—'],
                       ].map(([label, val]) => (
                         <div key={label as string}>
                           <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
@@ -2749,12 +2760,19 @@ export default function SeasonBookPage() {
                         </div>
                       ))}
                     </div>
-                    <div style={{ marginTop: 10 }}>
-                      <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: liveBal > 0.001 ? '#dc2626' : '#166534', marginBottom: 2 }}>Balance Due</div>
-                      <div className="sb-ro-bal" style={{ fontSize: 16, fontWeight: 900, color: liveBal > 0.001 ? '#dc2626' : '#166534' }}>{sym}{liveBal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                    {/* Payment Date + Balance Due side by side */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
+                      <div>
+                        <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>Payment Date</div>
+                        <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{entry.payment_date || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: liveBal > 0.001 ? '#dc2626' : '#166534', marginBottom: 2 }}>Balance Due</div>
+                        <div className="sb-ro-bal" style={{ fontSize: 15, fontWeight: 900, color: liveBal > 0.001 ? '#dc2626' : '#166534' }}>{sym}{liveBal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                      </div>
                     </div>
                     {(parseFloat(entry.duties) > 0 || parseFloat(entry.shipping) > 0 || parseFloat(entry.cc_fee) > 0) && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1.5px dashed #e5e7eb' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 8, paddingTop: 8, borderTop: '1.5px dashed #e5e7eb' }}>
                         {[['Duties', entry.duties], ['Shipping', entry.shipping], ['CC Fee', entry.cc_fee]].map(([label, val]) => (
                           <div key={label as string}>
                             <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
