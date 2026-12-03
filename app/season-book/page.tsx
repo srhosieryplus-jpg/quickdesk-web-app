@@ -274,7 +274,7 @@ function SlipPill({ slip, row, onUpdated }: { slip: { url: string; name: string;
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
       <a href={slip.url} target="_blank" rel="noopener noreferrer"
-        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 6px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 6px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         📄 {slip.name || 'Slip'}
       </a>
       <button onClick={() => { setConfirming(true); setPw(''); setPwErr(false) }}
@@ -3146,7 +3146,7 @@ export default function SeasonBookPage() {
                                 : allSlips.filter(p => s.invoice_num && p.invoice_num === s.invoice_num)
                               if (!linked.length) return null
                               return (
-                                <div style={{ marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                <div style={{ marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: 4, minWidth: 0, overflow: 'hidden' }}>
                                   {linked.map((p, pi) => (
                                     <SlipPill key={pi} slip={p} row={editRow} onUpdated={async () => {
                                       await fetchRows(season, user!)
