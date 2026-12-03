@@ -1311,19 +1311,34 @@ export default function SeasonBookPage() {
     const shp    = row.shipping ?? 0
     const ccf    = row.cc_fee ?? 0
     const newBal = init - newDep + dut + shp + ccf
-    const { error, count } = await supabase.from('season_ledger').update({
-      deposit: newDep, balance_due: newBal,
-      payment_date: safeDate(date || row.payment_date || today()),
-      updated_at: new Date().toISOString(),
-    }, { count: 'exact' }).eq('id', row.id)
-    if (error) { showToast('❌ Ledger update failed: ' + error.message, 'err'); return }
-    if (count === 0) { showToast('❌ Payment saved to history but ledger not updated — check row permissions.', 'err') }
-    // Also log to season_payments for history (non-fatal if table doesn't exist yet)
+    // Insert payment record first
     const paymentRow: Record<string, unknown> = { ledger_id: row.id, amount: addDep, payment_date: safeDate(date || today()) }
     if (invoiceNum?.trim()) paymentRow.invoice_num = invoiceNum.trim()
     if (note?.trim()) paymentRow.note = note.trim()
-    await supabase.from('season_payments').insert(paymentRow)
-    if (count !== 0) showToast('✅ Payment recorded')
+    const { error: payErr } = await supabase.from('season_payments').insert(paymentRow)
+    if (payErr) { showToast('❌ Payment insert failed: ' + payErr.message, 'err'); return }
+
+    // Re-sum all payments for this row to get authoritative total
+    const { data: allPayments } = await supabase.from('season_payments').select('amount').eq('ledger_id', row.id)
+    const totalDep = (allPayments ?? []).reduce((s: number, p: { amount: number }) => s + p.amount, 0)
+    const init = row.initial_total ?? 0
+    const dut  = row.duties ?? 0
+    const shp  = row.shipping ?? 0
+    const ccf  = row.cc_fee ?? 0
+    const computedBal = init - totalDep + dut + shp + ccf
+
+    const { error, count } = await supabase.from('season_ledger').update({
+      deposit: totalDep, balance_due: computedBal,
+      payment_date: safeDate(date || row.payment_date || today()),
+      updated_at: new Date().toISOString(),
+    }, { count: 'exact' }).eq('id', row.id)
+
+    if (error) { showToast('❌ Ledger update failed: ' + error.message, 'err'); return }
+    if (count === 0) {
+      showToast('❌ Payment saved but deposit not updated — please check Supabase RLS policy on season_ledger for this user.', 'err')
+    } else {
+      showToast('✅ Payment recorded')
+    }
     await fetchRows(season, user)
   }
 
