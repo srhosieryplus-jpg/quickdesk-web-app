@@ -2956,9 +2956,13 @@ export default function SeasonBookPage() {
                               </div>
                               <button onClick={() => setEditingShipmentIdx(i)} style={{ fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', padding: '1px 3px', flexShrink: 0 }} title="Edit">✏️</button>
                             </div>
-                            {/* Linked PDF slips that match this invoice # */}
-                            {s.invoice_num && (() => {
-                              const linked = (editRow.packing_slips ?? []).filter(p => p.invoice_num === s.invoice_num)
+                            {/* Linked PDF slips — match by invoice # if multiple drops, else show all */}
+                            {(() => {
+                              const allSlips = editRow.packing_slips ?? []
+                              const onlyOneDrop = shipments.length === 1
+                              const linked = onlyOneDrop
+                                ? allSlips  // single drop: show all slips
+                                : allSlips.filter(p => s.invoice_num && p.invoice_num === s.invoice_num)
                               if (!linked.length) return null
                               return (
                                 <div style={{ marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -3049,6 +3053,25 @@ export default function SeasonBookPage() {
                             <span>{shipments.length} drop{shipments.length !== 1 ? 's' : ''}</span>
                           </div>
                           {totalAmt > 0 && <div style={{ color: '#374151', marginTop: 2, fontWeight: 600 }}>Total rec'd: {fmt$(totalAmt, editRow.currency as Currency)}</div>}
+                        </div>
+                      )
+                    })()}
+
+                    {/* For multiple drops: show slips with no invoice # (unlinked) below summary */}
+                    {shipments.length > 1 && (() => {
+                      const unlinked = (editRow.packing_slips ?? []).filter(p => !p.invoice_num || !shipments.some(s => s.invoice_num === p.invoice_num))
+                      if (!unlinked.length) return null
+                      return (
+                        <div style={{ marginBottom: 6 }}>
+                          <div style={{ fontSize: 9, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 4 }}>Unlinked PDFs</div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            {unlinked.map((p, pi) => (
+                              <a key={pi} href={p.url} target="_blank" rel="noopener noreferrer"
+                                style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 4, padding: '2px 7px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                📄 {p.name || `Slip ${pi + 1}`}
+                              </a>
+                            ))}
+                          </div>
                         </div>
                       )
                     })()}
