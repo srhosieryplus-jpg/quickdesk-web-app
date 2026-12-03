@@ -272,13 +272,13 @@ function SlipPill({ slip, row, onUpdated }: { slip: { url: string; name: string;
   }
 
   return (
-    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
       <a href={slip.url} target="_blank" rel="noopener noreferrer"
-        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 6px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        📄 {slip.name || 'Slip'}
+        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 8px', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 3, flex: 1, minWidth: 0, overflow: 'hidden' }}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📄 {slip.name || 'Slip'}</span>
       </a>
       <button onClick={() => { setConfirming(true); setPw(''); setPwErr(false) }}
-        style={{ fontSize: 9, color: '#dc2626', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '0 4px 4px 0', borderLeft: 'none', padding: '2px 5px', cursor: 'pointer', lineHeight: 1, display: 'inline-flex', alignItems: 'center' }}>✕</button>
+        style={{ fontSize: 10, color: '#dc2626', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '0 4px 4px 0', borderLeft: 'none', padding: '2px 7px', cursor: 'pointer', lineHeight: 1, display: 'flex', alignItems: 'center', flexShrink: 0 }}>✕</button>
       {confirming && (
         <div onMouseDown={e => e.stopPropagation()} style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, background: '#fff', border: '1.5px solid #fca5a5', borderRadius: 8, padding: '10px 12px', zIndex: 999, minWidth: 190, boxShadow: '0 4px 16px rgba(0,0,0,0.12)' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: '#dc2626', marginBottom: 6 }}>🗑 Delete "{slip.name}"?</div>
@@ -1506,7 +1506,8 @@ export default function SeasonBookPage() {
           .modal-body { overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
           .sb-edit-flex { flex-direction: column !important; }
           .sb-edit-form { border-right: none !important; border-bottom: 2px solid #ede9fe; }
-          .sb-edit-panel { width: 100% !important; min-width: 0 !important; border-radius: 0 !important; }
+          .sb-edit-panel { width: 100% !important; min-width: 0 !important; border-radius: 0 0 12px 12px !important; background: #eff6ff !important; padding: 16px 16px !important; border-top: 2px solid #bae6fd !important; }
+          .sb-inv-head { font-size: 13px !important; paddingBottom: 6px !important; marginBottom: 10px !important; }
           .sb-edit-grid-3 { grid-template-columns: 1fr 1fr !important; }
           .sb-edit-grid-4 { grid-template-columns: 1fr 1fr !important; }
           .sb-financials-grid { grid-template-columns: 1fr 1fr !important; }
@@ -3056,7 +3057,7 @@ export default function SeasonBookPage() {
                   <div className="sb-edit-panel" style={{ width: 240, minWidth: 240, background: '#faf8ff', padding: '14px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', borderRadius: '0 0 12px 0' }}>
 
                     {/* Invoice # / Packing Slips */}
-                    <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0369a1', borderBottom: '1.5px solid #bae6fd', paddingBottom: 4, marginBottom: 7 }}>📦 Invoice #</div>
+                    <div className="sb-inv-head" style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0369a1', borderBottom: '1.5px solid #bae6fd', paddingBottom: 4, marginBottom: 7 }}>📦 Invoice #</div>
 
                     {/* Saved shipments as activity-log entries */}
                     {shipments.map((s, i) => (
