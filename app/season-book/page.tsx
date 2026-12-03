@@ -256,7 +256,48 @@ function InvoiceAttachment({ row, onUpdated }: { row: LedgerRow; onUpdated: () =
 }
 
 // ── Packing slip / Invoice attachment (side panel) ────────────────────────
-function PackingSlipAttachment({ row, onUpdated, autoInvoiceNum }: { row: LedgerRow; onUpdated: () => void; autoInvoiceNum?: string }) {
+function SlipPill({ slip, row, onUpdated }: { slip: { url: string; name: string; uploaded_at: string; invoice_num?: string }; row: LedgerRow; onUpdated: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [pw, setPw] = useState('')
+  const [pwErr, setPwErr] = useState(false)
+
+  async function doDelete() {
+    if (pw.toLowerCase() !== 'delete') { setPwErr(true); return }
+    const pathRaw = slip.url.split('/invoices/').pop()?.split('?')[0]
+    if (pathRaw) await supabase.storage.from('invoices').remove([pathRaw])
+    const updated = (row.packing_slips ?? []).filter(s => s.url !== slip.url)
+    await supabase.from('season_ledger').update({ packing_slips: updated.length ? updated : null }).eq('id', row.id)
+    setConfirming(false); setPw('')
+    onUpdated()
+  }
+
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+      <a href={slip.url} target="_blank" rel="noopener noreferrer"
+        style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '4px 0 0 4px', padding: '2px 6px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        📄 {slip.name || 'Slip'}
+      </a>
+      <button onClick={() => { setConfirming(true); setPw(''); setPwErr(false) }}
+        style={{ fontSize: 9, color: '#dc2626', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '0 4px 4px 0', borderLeft: 'none', padding: '2px 5px', cursor: 'pointer', lineHeight: 1, display: 'inline-flex', alignItems: 'center' }}>✕</button>
+      {confirming && (
+        <div onMouseDown={e => e.stopPropagation()} style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, background: '#fff', border: '1.5px solid #fca5a5', borderRadius: 8, padding: '10px 12px', zIndex: 999, minWidth: 190, boxShadow: '0 4px 16px rgba(0,0,0,0.12)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#dc2626', marginBottom: 6 }}>🗑 Delete "{slip.name}"?</div>
+          <input autoFocus type="password" placeholder='Type "delete" to confirm'
+            value={pw} onChange={e => { setPw(e.target.value); setPwErr(false) }}
+            onKeyDown={ev => { if (ev.key === 'Enter') doDelete(); if (ev.key === 'Escape') setConfirming(false) }}
+            style={{ width: '100%', border: `1px solid ${pwErr ? '#fca5a5' : '#e5e7eb'}`, borderRadius: 5, padding: '4px 7px', fontSize: 11, marginBottom: 6, outline: 'none', boxSizing: 'border-box' }} />
+          {pwErr && <div style={{ fontSize: 10, color: '#dc2626', marginBottom: 4 }}>Incorrect — type "delete"</div>}
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button onClick={doDelete} style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: 5, padding: '4px 10px', fontSize: 11, cursor: 'pointer', fontWeight: 700 }}>Delete</button>
+            <button onClick={() => setConfirming(false)} style={{ background: '#f3f4f6', color: '#374151', border: 'none', borderRadius: 5, padding: '4px 8px', fontSize: 11, cursor: 'pointer' }}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PackingSlipAttachment({ row, onUpdated, autoInvoiceNum, uploadOnly }: { row: LedgerRow; onUpdated: () => void; autoInvoiceNum?: string; uploadOnly?: boolean }) {
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const [delTarget, setDelTarget] = useState<string | null>(null)
@@ -305,7 +346,7 @@ function PackingSlipAttachment({ row, onUpdated, autoInvoiceNum }: { row: Ledger
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      {slips.map((s, i) => (
+      {!uploadOnly && slips.map((s, i) => (
         <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, position: 'relative', background: '#f0f9ff', border: `1px solid #bae6fd`, borderRadius: 7, padding: '6px 8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <a href={s.url} target="_blank" rel="noopener noreferrer"
@@ -1458,9 +1499,9 @@ export default function SeasonBookPage() {
           .sb-subbar-divider { display: none !important; }
           .sb-drop-table { display: none !important; }
           .sb-drop-card { display: block !important; }
-          /* Edit modal mobile — bottom sheet */
-          .modal-bg { padding: 0; align-items: flex-end; overflow-y: hidden; }
-          .modal-box { border-radius: 18px 18px 0 0 !important; max-width: 100% !important; max-height: 92vh; display: flex; flex-direction: column; }
+          /* Edit modal mobile — centered */
+          .modal-bg { padding: 16px; align-items: center; overflow-y: auto; }
+          .modal-box { border-radius: 14px !important; max-width: 100% !important; max-height: 92vh; display: flex; flex-direction: column; }
           .modal-head { flex-shrink: 0; }
           .modal-body { overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
           .sb-edit-flex { flex-direction: column !important; }
@@ -3096,7 +3137,7 @@ export default function SeasonBookPage() {
                               </div>
                               <button onClick={() => setEditingShipmentIdx(i)} style={{ fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', padding: '1px 3px', flexShrink: 0 }} title="Edit">✏️</button>
                             </div>
-                            {/* Linked PDF slips — match by invoice # if multiple drops, else show all */}
+                            {/* Linked PDF slips — compact pills with delete */}
                             {(() => {
                               const allSlips = editRow.packing_slips ?? []
                               const onlyOneDrop = shipments.length === 1
@@ -3107,10 +3148,11 @@ export default function SeasonBookPage() {
                               return (
                                 <div style={{ marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                                   {linked.map((p, pi) => (
-                                    <a key={pi} href={p.url} target="_blank" rel="noopener noreferrer"
-                                      style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: 4, padding: '2px 7px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                      📄 {p.name || `Slip ${pi + 1}`}
-                                    </a>
+                                    <SlipPill key={pi} slip={p} row={editRow} onUpdated={async () => {
+                                      await fetchRows(season, user!)
+                                      const { data } = await supabase.from('season_ledger').select('*').eq('id', editRow.id).single()
+                                      if (data) setEditRow(data as LedgerRow)
+                                    }} />
                                   ))}
                                 </div>
                               )
@@ -3120,6 +3162,7 @@ export default function SeasonBookPage() {
                               <PackingSlipAttachment
                                 row={editRow}
                                 autoInvoiceNum={s.invoice_num || undefined}
+                                uploadOnly
                                 onUpdated={async () => {
                                   await fetchRows(season, user!)
                                   const { data } = await supabase.from('season_ledger').select('*').eq('id', editRow.id).single()
@@ -3218,10 +3261,11 @@ export default function SeasonBookPage() {
                           <div style={{ fontSize: 9, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 4 }}>Unlinked PDFs</div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                             {unlinked.map((p, pi) => (
-                              <a key={pi} href={p.url} target="_blank" rel="noopener noreferrer"
-                                style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 4, padding: '2px 7px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                📄 {p.name || `Slip ${pi + 1}`}
-                              </a>
+                              <SlipPill key={pi} slip={p} row={editRow} onUpdated={async () => {
+                                await fetchRows(season, user!)
+                                const { data } = await supabase.from('season_ledger').select('*').eq('id', editRow.id).single()
+                                if (data) setEditRow(data as LedgerRow)
+                              }} />
                             ))}
                           </div>
                         </div>
