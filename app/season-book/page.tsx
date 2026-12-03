@@ -1503,7 +1503,10 @@ export default function SeasonBookPage() {
           .modal-bg { padding: 16px; align-items: center; overflow-y: auto; }
           .modal-box { border-radius: 14px !important; max-width: 100% !important; max-height: 92vh; display: flex; flex-direction: column; }
           .modal-head { flex-shrink: 0; }
-          .modal-body { overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
+          .modal-body { overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; padding: 0 !important; }
+          .sb-edit-flex { overflow-y: visible !important; }
+          .sb-edit-form { overflow-y: visible !important; }
+          .sb-edit-panel { overflow-y: visible !important; height: auto !important; }
           .sb-edit-flex { flex-direction: column !important; }
           .sb-edit-form { border-right: none !important; border-bottom: 2px solid #ede9fe; padding: 10px 12px !important; }
           .sb-edit-form input, .sb-edit-form select, .sb-edit-form textarea { font-size: 11px !important; padding: 4px 6px !important; }
@@ -1513,7 +1516,8 @@ export default function SeasonBookPage() {
           .sb-financials { gap: 5px !important; }
           .sb-financials-grid { gap: 5px !important; }
           .sb-edit-panel { width: 100% !important; min-width: 0 !important; border-radius: 0 0 12px 12px !important; background: #eff6ff !important; padding: 18px 16px !important; border-top: 3px solid #7dd3fc !important; }
-          .sb-inv-head { font-size: 14px !important; padding-bottom: 8px !important; margin-bottom: 12px !important; }
+          .sb-inv-head { font-size: 15px !important; padding-bottom: 8px !important; margin-bottom: 12px !important; }
+          .sb-inv-scroll-hint { display: block !important; }
           .sb-ro-wrap { gap: 8px !important; }
           .sb-ro-section-head { font-size: 8px !important; margin-bottom: 4px !important; }
           .sb-ro-label { font-size: 8px !important; }
@@ -3086,6 +3090,7 @@ export default function SeasonBookPage() {
                   <div className="sb-edit-panel" style={{ width: 240, minWidth: 240, background: '#faf8ff', padding: '14px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', borderRadius: '0 0 12px 0' }}>
 
                     {/* Invoice # / Packing Slips */}
+                    <div className="sb-inv-scroll-hint" style={{ display: 'none', fontSize: 9, color: '#94a3b8', textAlign: 'center', marginBottom: 6, letterSpacing: '0.05em' }}>↓ scroll for invoice</div>
                     <div className="sb-inv-head" style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0369a1', borderBottom: '1.5px solid #bae6fd', paddingBottom: 4, marginBottom: 7 }}>📦 Invoice #</div>
 
                     {/* Saved shipments as activity-log entries */}
