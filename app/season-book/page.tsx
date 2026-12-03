@@ -1321,11 +1321,7 @@ export default function SeasonBookPage() {
     // Re-sum all payments for this row to get authoritative total
     const { data: allPayments } = await supabase.from('season_payments').select('amount').eq('ledger_id', row.id)
     const totalDep = (allPayments ?? []).reduce((s: number, p: { amount: number }) => s + p.amount, 0)
-    const init = row.initial_total ?? 0
-    const dut  = row.duties ?? 0
-    const shp  = row.shipping ?? 0
-    const ccf  = row.cc_fee ?? 0
-    const computedBal = init - totalDep + dut + shp + ccf
+    const computedBal = (row.initial_total ?? 0) - totalDep + (row.duties ?? 0) + (row.shipping ?? 0) + (row.cc_fee ?? 0)
 
     const { error, count } = await supabase.from('season_ledger').update({
       deposit: totalDep, balance_due: computedBal,
