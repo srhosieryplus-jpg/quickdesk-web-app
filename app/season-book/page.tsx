@@ -501,6 +501,12 @@ export default function SeasonBookPage() {
   const [showCutoffPopover, setShowCutoffPopover] = useState(false)
   const [cutoffInput, setCutoffInput] = useState('')
   const [cutoffSaving, setCutoffSaving] = useState(false)
+  const [showAdminMenu, setShowAdminMenu] = useState(false)
+  const adminMenuRef = useRef<HTMLDivElement>(null)
+  // Change history modal
+  const [showChangeHistory, setShowChangeHistory] = useState(false)
+  const [changeHistRows, setChangeHistRows] = useState<LedgerRow[]>([])
+  const [changeHistLoading, setChangeHistLoading] = useState(false)
 
   // Which half is the active season? SS or AW
   const seasonHalf = season.startsWith('SS') ? 'SS' : 'AW'
@@ -988,6 +994,9 @@ export default function SeasonBookPage() {
       }
       if (cutoffPopoverRef.current && !cutoffPopoverRef.current.contains(e.target as Node)) {
         setShowCutoffPopover(false)
+      }
+      if (adminMenuRef.current && !adminMenuRef.current.contains(e.target as Node)) {
+        setShowAdminMenu(false)
       }
       if (rowCtxRef.current && !rowCtxRef.current.contains(e.target as Node)) {
         setRowCtxMenu(null); setRowCtxDelMode(false); setRowCtxDelPw(''); setRowCtxDelErr(false)
@@ -1582,39 +1591,56 @@ export default function SeasonBookPage() {
             )}
           </div>
 
-          {/* Admin-only buttons — STAR only */}
+          {/* Admin-only ⚙️ dropdown — STAR only */}
           {isAdmin && (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div ref={adminMenuRef} style={{ position: 'relative' }}>
               <button
-                onClick={downloadSeasonCSV}
-                style={{
-                  background: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)',
-                  border: '1px solid rgba(255,255,255,0.3)', borderRadius: 7,
-                  padding: '5px 12px', fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap',
-                }}>
-                ⬇ Download
+                onClick={() => setShowAdminMenu(v => !v)}
+                style={{ background: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.9)', border: '1px solid rgba(255,255,255,0.35)', borderRadius: 7, padding: '5px 11px', fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 }}>
+                ⚙️ Admin {showAdminMenu ? '▴' : '▾'}
               </button>
-              <button
-                onClick={() => {
-                  if (seasonActive) {
-                    if (!window.confirm(`Deactivate ${season}?\n\nExisting data in the ${seasonHalf} module stays — no rows will be deleted. New drops just won't sync until you reactivate.`)) return
-                    deactivateSeason(season)
-                  } else {
-                    if (!window.confirm(`Activate ${season}?\n\nThis will sync all current drops to the ${seasonHalf} module and auto-sync any new ones going forward.`)) return
-                    activateSeason(season)
-                  }
-                }}
-                disabled={activating}
-                style={{
-                  background: seasonActive ? '#d1fae5' : 'rgba(255,255,255,0.15)',
-                  color: seasonActive ? '#065f46' : 'rgba(255,255,255,0.85)',
-                  border: seasonActive ? '1.5px solid #6ee7b7' : '1px dashed rgba(255,255,255,0.4)',
-                  borderRadius: 7, padding: '5px 12px', fontSize: 11, fontWeight: 800,
-                  cursor: activating ? 'wait' : 'pointer', whiteSpace: 'nowrap',
-                  opacity: activating ? 0.6 : 1,
-                }}>
-                {activating ? '⏳ Working…' : seasonActive ? `✅ ${seasonHalf} Active` : `▶ Activate ${seasonHalf}`}
-              </button>
+              {showAdminMenu && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: '#fff', border: `1.5px solid ${border}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 400, minWidth: 190, overflow: 'hidden' }}>
+                  {/* Change History */}
+                  <button onClick={async () => {
+                    setShowAdminMenu(false)
+                    setShowChangeHistory(true)
+                    setChangeHistLoading(true)
+                    const { data, error } = await supabase
+                      .from('season_ledger')
+                      .select('id,brand,store,order_num,invoice_num,po_no,updated_at,created_at,season')
+                      .eq('season', season)
+                      .order('updated_at', { ascending: false })
+                      .limit(60)
+                    setChangeHistLoading(false)
+                    if (error) { showToast('❌ ' + error.message, 'err'); return }
+                    setChangeHistRows((data ?? []) as unknown as LedgerRow[])
+                  }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: 12, fontWeight: 700, background: 'none', border: 'none', borderBottom: `1px solid ${border}`, cursor: 'pointer', color: '#374151' }}>
+                    🕓 Change History
+                  </button>
+                  {/* Download CSV */}
+                  <button onClick={() => { setShowAdminMenu(false); downloadSeasonCSV() }}
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: 12, fontWeight: 700, background: 'none', border: 'none', borderBottom: `1px solid ${border}`, cursor: 'pointer', color: '#374151' }}>
+                    ⬇ Download CSV
+                  </button>
+                  {/* SS Active toggle */}
+                  <button
+                    onClick={() => {
+                      setShowAdminMenu(false)
+                      if (seasonActive) {
+                        if (!window.confirm(`Deactivate ${season}?\n\nExisting data in the ${seasonHalf} module stays — no rows will be deleted. New drops just won't sync until you reactivate.`)) return
+                        deactivateSeason(season)
+                      } else {
+                        if (!window.confirm(`Activate ${season}?\n\nThis will sync all current drops to the ${seasonHalf} module and auto-sync any new ones going forward.`)) return
+                        activateSeason(season)
+                      }
+                    }}
+                    disabled={activating}
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: 12, fontWeight: 700, background: activating ? '#f9fafb' : seasonActive ? '#f0fdf4' : 'none', border: 'none', cursor: activating ? 'wait' : 'pointer', color: seasonActive ? '#065f46' : '#374151', opacity: activating ? 0.6 : 1 }}>
+                    {activating ? '⏳ Working…' : seasonActive ? `✅ ${seasonHalf} Active` : `▶ Activate ${seasonHalf}`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -4069,6 +4095,57 @@ export default function SeasonBookPage() {
       )}
 
       {/* ── Smart Paste Modal ─────────────────────────────────────────────────── */}
+      {/* ── Change History Modal ─────────────────────────── */}
+      {showChangeHistory && (
+        <div className="modal-bg" onClick={e => { if (e.target === e.currentTarget) setShowChangeHistory(false) }}>
+          <div className="modal-box" style={{ maxWidth: 760, maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+            <div className="modal-head">
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: purpleD }}>🕓 Change History</div>
+                <div style={{ fontSize: 12, color: gray }}>Recently updated rows — {season} (most recent first)</div>
+              </div>
+              <button onClick={() => setShowChangeHistory(false)} style={{ background: 'none', border: 'none', fontSize: 20, color: gray, cursor: 'pointer' }}>✕</button>
+            </div>
+            <div className="modal-body" style={{ overflowY: 'auto', flex: 1 }}>
+              {changeHistLoading ? (
+                <div style={{ padding: '32px 0', textAlign: 'center', color: gray, fontSize: 13 }}>Loading…</div>
+              ) : changeHistRows.length === 0 ? (
+                <div style={{ padding: '32px 0', textAlign: 'center', color: gray, fontSize: 13 }}>No rows found.</div>
+              ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead>
+                    <tr style={{ background: '#f9fafb', borderBottom: `1.5px solid ${border}` }}>
+                      {['Brand', 'Store', 'Invoice #', 'Order #', 'Last Updated'].map(h => (
+                        <th key={h} style={{ padding: '7px 10px', fontWeight: 800, textAlign: 'left', color: gray, fontSize: 11, whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {changeHistRows.map((r, i) => {
+                      const updAt = r.updated_at ? new Date(r.updated_at) : new Date(r.created_at)
+                      const isRecent = Date.now() - updAt.getTime() < 86400000 // within 24h
+                      return (
+                        <tr key={r.id} style={{ background: i % 2 === 0 ? '#fff' : '#f9fafb', borderBottom: `1px solid ${border}` }}>
+                          <td style={{ padding: '7px 10px', fontWeight: 700, color: purpleD }}>{r.brand}</td>
+                          <td style={{ padding: '7px 10px', color: '#374151' }}>{r.store}</td>
+                          <td style={{ padding: '7px 10px', fontFamily: 'monospace', fontSize: 11, color: '#374151' }}>{r.invoice_num || <span style={{ color: '#d1d5db' }}>—</span>}</td>
+                          <td style={{ padding: '7px 10px', fontFamily: 'monospace', fontSize: 11, color: '#374151' }}>{r.order_num || <span style={{ color: '#d1d5db' }}>—</span>}</td>
+                          <td style={{ padding: '7px 10px', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: 11, fontWeight: isRecent ? 700 : 400, color: isRecent ? '#dc2626' : '#6b7280' }}>
+                              {updAt.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                            </span>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {modal === 'smart-paste' && (
         <div className="modal-bg">
           <div className="modal-box" style={{ maxWidth: 820 }}>
