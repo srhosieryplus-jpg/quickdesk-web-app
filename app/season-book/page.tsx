@@ -1506,8 +1506,13 @@ export default function SeasonBookPage() {
           .modal-body { overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
           .sb-edit-flex { flex-direction: column !important; }
           .sb-edit-form { border-right: none !important; border-bottom: 2px solid #ede9fe; }
-          .sb-edit-panel { width: 100% !important; min-width: 0 !important; border-radius: 0 0 12px 12px !important; background: #eff6ff !important; padding: 16px 16px !important; border-top: 2px solid #bae6fd !important; }
-          .sb-inv-head { font-size: 13px !important; paddingBottom: 6px !important; marginBottom: 10px !important; }
+          .sb-edit-panel { width: 100% !important; min-width: 0 !important; border-radius: 0 0 12px 12px !important; background: #eff6ff !important; padding: 18px 16px !important; border-top: 3px solid #7dd3fc !important; }
+          .sb-inv-head { font-size: 14px !important; padding-bottom: 8px !important; margin-bottom: 12px !important; }
+          .sb-ro-wrap { gap: 8px !important; }
+          .sb-ro-section-head { font-size: 8px !important; margin-bottom: 4px !important; }
+          .sb-ro-label { font-size: 8px !important; }
+          .sb-ro-val { font-size: 10px !important; }
+          .sb-ro-bal { font-size: 13px !important; }
           .sb-edit-grid-3 { grid-template-columns: 1fr 1fr !important; }
           .sb-edit-grid-4 { grid-template-columns: 1fr 1fr !important; }
           .sb-financials-grid { grid-template-columns: 1fr 1fr !important; }
@@ -2713,15 +2718,15 @@ export default function SeasonBookPage() {
 
               {!canEdit ? (
                 /* ── READ-ONLY view for non-editors ── */
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="sb-ro-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {/* Reference */}
                   <div>
-                    <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
+                    <div className="sb-ro-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Reference</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       {[['Order #', entry.order_num], ['Invoice #', entry.invoice_num], ['Drop Name', entry.drop_name], ['Vendor ID', editRow.vendor_id], ['Brand', editRow.brand]].map(([label, val]) => (
                         <div key={label as string}>
-                          <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: val ? '#111' : '#d1d5db' }}>{val || '—'}</div>
+                          <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                          <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: val ? '#111' : '#d1d5db' }}>{val || '—'}</div>
                         </div>
                       ))}
                     </div>
@@ -2729,7 +2734,7 @@ export default function SeasonBookPage() {
                   <div style={{ height: 1, background: border }} />
                   {/* Financials */}
                   <div>
-                    <div style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Financials</div>
+                    <div className="sb-ro-section-head" style={{ fontSize: 10, fontWeight: 800, color: gray, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Financials</div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
                       {[
                         ['Currency', entry.currency],
@@ -2739,21 +2744,21 @@ export default function SeasonBookPage() {
                         ['Payment Date', entry.payment_date || '—'],
                       ].map(([label, val]) => (
                         <div key={label as string}>
-                          <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{val || '—'}</div>
+                          <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                          <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{val || '—'}</div>
                         </div>
                       ))}
                     </div>
                     <div style={{ marginTop: 10 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: liveBal > 0.001 ? '#dc2626' : '#166534', marginBottom: 2 }}>Balance Due</div>
-                      <div style={{ fontSize: 16, fontWeight: 900, color: liveBal > 0.001 ? '#dc2626' : '#166534' }}>{sym}{liveBal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                      <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: liveBal > 0.001 ? '#dc2626' : '#166534', marginBottom: 2 }}>Balance Due</div>
+                      <div className="sb-ro-bal" style={{ fontSize: 16, fontWeight: 900, color: liveBal > 0.001 ? '#dc2626' : '#166534' }}>{sym}{liveBal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
                     </div>
                     {(parseFloat(entry.duties) > 0 || parseFloat(entry.shipping) > 0 || parseFloat(entry.cc_fee) > 0) && (
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1.5px dashed #e5e7eb' }}>
                         {[['Duties', entry.duties], ['Shipping', entry.shipping], ['CC Fee', entry.cc_fee]].map(([label, val]) => (
                           <div key={label as string}>
-                            <div style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{val ? `${sym}${parseFloat(val).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'}</div>
+                            <div className="sb-ro-label" style={{ fontSize: 10, fontWeight: 700, color: gray, marginBottom: 2 }}>{label}</div>
+                            <div className="sb-ro-val" style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{val ? `${sym}${parseFloat(val).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '—'}</div>
                           </div>
                         ))}
                       </div>
