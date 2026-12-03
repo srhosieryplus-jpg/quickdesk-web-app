@@ -165,6 +165,7 @@ export default function EditSheetPage() {
   // per-row edits: id → { po_num, edit_status, entry_status, note }
   const [bmRows, setBmRows] = useState<Record<string, { po_num: string; edit_status: 'Pending' | 'Edits Completed'; entry_status: 'Pending' | 'Items Created'; note: string }>>({})
   const [bmSaving, setBmSaving] = useState(false)
+  const [sbInfo, setSbInfo] = useState<Record<string, { units: number | null; initial_total: number | null; currency: string | null }>>({}) // keyed by season_book_id
   const [bmUploading, setBmUploading] = useState(false)
   const [bmUploadTarget, setBmUploadTarget] = useState<string | null>(null) // row id to attach PDF to
 
@@ -377,6 +378,19 @@ export default function EditSheetPage() {
     }
     setBmRows(perRow)
     setBrandModal(brand)
+
+    // Fetch qty + amount from season_ledger for linked rows
+    const linkedIds = brandRows.map(r => r.season_book_id).filter((id): id is string => !!id)
+    if (linkedIds.length > 0) {
+      supabase.from('season_ledger').select('id,units,initial_total,currency').in('id', linkedIds).then(({ data }) => {
+        if (!data) return
+        const map: Record<string, { units: number | null; initial_total: number | null; currency: string | null }> = {}
+        for (const d of data) map[d.id] = { units: d.units, initial_total: d.initial_total, currency: d.currency }
+        setSbInfo(map)
+      })
+    } else {
+      setSbInfo({})
+    }
   }
 
   async function saveBrandModal() {
@@ -1051,10 +1065,25 @@ export default function EditSheetPage() {
                                   return (
                                     <div key={r.id} style={{ background: '#fff', border: `1px solid ${borderC}`, borderRadius: 8, padding: '10px 12px', marginBottom: 8 }}>
                                       {/* Read-only info row */}
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
                                         {r.order_num && <span style={{ fontSize: 13, fontWeight: 800, color: accent }}>Order # {r.order_num}</span>}
                                         {r.season_book_id && <span style={{ fontSize: 10, fontWeight: 700, color: accent, background: '#fff', border: `1px solid ${accentB}`, borderRadius: 6, padding: '1px 7px' }}>🔗 Linked</span>}
                                       </div>
+                                      {/* Season Book qty + amount */}
+                                      {r.season_book_id && sbInfo[r.season_book_id] && (
+                                        <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                                          {sbInfo[r.season_book_id].units != null && (
+                                            <span style={{ fontSize: 11, fontWeight: 700, background: '#f0f9ff', color: '#0369a1', border: '1px solid #bae6fd', borderRadius: 5, padding: '2px 8px' }}>
+                                              📦 {sbInfo[r.season_book_id].units} units
+                                            </span>
+                                          )}
+                                          {sbInfo[r.season_book_id].initial_total != null && (
+                                            <span style={{ fontSize: 11, fontWeight: 700, background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', borderRadius: 5, padding: '2px 8px' }}>
+                                              💰 {new Intl.NumberFormat('en-US', { style: 'currency', currency: sbInfo[r.season_book_id].currency || 'USD' }).format(sbInfo[r.season_book_id].initial_total!)}
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
                                       {/* PO # + Entry Status */}
                                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
                                         <div>
@@ -1124,11 +1153,26 @@ export default function EditSheetPage() {
                   const perRow = bmRows[r.id] || { po_num: '', edit_status: 'Pending' as const, entry_status: 'Pending' as const, note: '' }
                   return (
                     <div key={r.id} style={{ background: '#fff', border: `1px solid ${borderC}`, borderRadius: 8, padding: '10px 12px', marginBottom: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
                         <span style={{ fontSize: 13, fontWeight: 800, color: accent }}>{r.store}</span>
                         {r.order_num && <span style={{ fontSize: 13, fontWeight: 800, color: accent }}>Order # {r.order_num}</span>}
                         {r.season_book_id && <span style={{ fontSize: 10, fontWeight: 700, color: accent, background: '#fff', border: `1px solid ${accentB}`, borderRadius: 6, padding: '1px 7px' }}>🔗 Linked</span>}
                       </div>
+                      {/* Season Book qty + amount */}
+                      {r.season_book_id && sbInfo[r.season_book_id] && (
+                        <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                          {sbInfo[r.season_book_id].units != null && (
+                            <span style={{ fontSize: 11, fontWeight: 700, background: '#f0f9ff', color: '#0369a1', border: '1px solid #bae6fd', borderRadius: 5, padding: '2px 8px' }}>
+                              📦 {sbInfo[r.season_book_id].units} units
+                            </span>
+                          )}
+                          {sbInfo[r.season_book_id].initial_total != null && (
+                            <span style={{ fontSize: 11, fontWeight: 700, background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', borderRadius: 5, padding: '2px 8px' }}>
+                              💰 {new Intl.NumberFormat('en-US', { style: 'currency', currency: sbInfo[r.season_book_id].currency || 'USD' }).format(sbInfo[r.season_book_id].initial_total!)}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <div style={{ display: 'grid', gridTemplateColumns: '160px 160px', gap: 8, marginBottom: 8 }}>
                         <div>
                           <label style={lbl}>PO #{r.season_book_id && <span style={{ color: accent, fontSize: 9, fontWeight: 400 }}> → SB</span>}</label>
