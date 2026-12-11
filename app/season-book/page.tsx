@@ -860,7 +860,7 @@ export default function SeasonBookPage() {
 
   const isAdmin = user?.store === 'ALL'
   // Edit access: STAR (admin), MG, JG only — everyone else is read-only
-  const canEdit = ['STAR', 'MG', 'JG'].includes(user?.userid?.toUpperCase() ?? '')
+  const canEdit = ['STAR', 'MG', 'JG', 'JZ'].includes(user?.userid?.toUpperCase() ?? '')
   // Payment/history/deposit access: STAR (admin) and MG only
   const canPay = ['STAR', 'MG'].includes(user?.userid?.toUpperCase() ?? '')
   const canSmartPaste = user?.userid?.toUpperCase() === 'STAR'
