@@ -25,7 +25,7 @@ interface ShowOrder {
 const BASE_SEASONS = ['SS24','SS25','SS26','SS27','SS28','AW24','AW25','AW26','AW27','AW28']
 const DEFAULT_STORES = ['PO','HP1','HP2','HP3','COX','JCKSN','HB','KINGS','CONEY','SE13','TTC','TTP']
 
-const teal = '#0d9488', tealD = '#115e59', tealL = '#f0fdfa', border = '#99f6e4'
+const teal = '#c9788d', tealD = '#7a3b4e', tealL = '#fdf6f6', border = '#f0d4da'
 
 function seasonSort(a: string, b: string) {
   const yr = (s: string) => parseInt(s.slice(2))
@@ -234,7 +234,7 @@ create policy "show_orders all" on show_orders for all using (true) with check (
                   <span style={{ marginLeft: 'auto', fontSize: 10, color: '#9ca3af' }}>{displayUser(o.created_by)} · {new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
-                  {(o.stores ?? []).map(s => <span key={s} style={{ background: '#ccfbf1', color: tealD, fontSize: 11, fontWeight: 800, borderRadius: 5, padding: '2px 8px' }}>{s}</span>)}
+                  {(o.stores ?? []).map(s => <span key={s} style={{ background: '#fbe4e8', color: tealD, fontSize: 11, fontWeight: 800, borderRadius: 5, padding: '2px 8px' }}>{s}</span>)}
                 </div>
               </div>
             ))}
