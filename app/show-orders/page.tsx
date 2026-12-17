@@ -60,6 +60,19 @@ export default function ShowOrdersPage() {
   const [search, setSearch] = useState('')
   const suggestRef = useRef<HTMLDivElement>(null)
 
+  // Tint the phone's status-bar area (time / battery) to match this page's header
+  useEffect(() => {
+    const metas = Array.from(document.querySelectorAll('meta[name="theme-color"]')) as HTMLMetaElement[]
+    const prevMeta = metas.map(m => m.content)
+    const prevBg = document.documentElement.style.background
+    metas.forEach(m => { m.content = teal })
+    document.documentElement.style.background = teal
+    return () => {
+      metas.forEach((m, i) => { m.content = prevMeta[i] })
+      document.documentElement.style.background = prevBg
+    }
+  }, [])
+
   function flash(msg: string, err = false) {
     setToast({ msg, err })
     setTimeout(() => setToast(null), 3500)
