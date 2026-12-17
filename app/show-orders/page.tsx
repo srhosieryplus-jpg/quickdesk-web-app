@@ -19,6 +19,7 @@ interface ShowOrder {
   vendor_id: string | null
   brand: string
   stores: string[]
+  amounts?: Record<string, number> | null
   created_by: string
   created_at: string
 }
@@ -52,6 +53,7 @@ export default function ShowOrdersPage() {
   const [fVendor, setFVendor] = useState('')
   const [fBrand, setFBrand] = useState('')
   const [fStores, setFStores] = useState<string[]>([])
+  const [fAmounts, setFAmounts] = useState<Record<string, string>>({})
   const [showSuggest, setShowSuggest] = useState<'' | 'vendor' | 'brand'>('')
   const [showSeasonPanel, setShowSeasonPanel] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -118,10 +120,10 @@ export default function ShowOrdersPage() {
   }, [showSuggest, fVendor, fBrand, vendors])
 
   function openCreate() {
-    setEditing(null); setFVendor(''); setFBrand(''); setFStores([]); setShowForm(true)
+    setEditing(null); setFVendor(''); setFBrand(''); setFStores([]); setFAmounts({}); setShowForm(true)
   }
   function openEdit(o: ShowOrder) {
-    setEditing(o); setFVendor(o.vendor_id ?? ''); setFBrand(o.brand); setFStores(o.stores ?? []); setShowForm(true)
+    setEditing(o); setFVendor(o.vendor_id ?? ''); setFBrand(o.brand); setFStores(o.stores ?? []); setFAmounts(Object.fromEntries(Object.entries(o.amounts ?? {}).map(([k, v]) => [k, String(v)]))); setShowForm(true)
   }
   function toggleStore(s: string) {
     setFStores(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])
@@ -156,9 +158,11 @@ export default function ShowOrdersPage() {
     const vendorId = fVendor.trim() || null
     if (!brand) { flash('Pick a brand', true); return }
     if (fStores.length === 0) { flash('Check at least one store', true); return }
+    const amounts: Record<string, number> = {}
+    for (const st of fStores) { const n = parseFloat(fAmounts[st] ?? ''); if (n > 0) amounts[st] = n }
     setSaving(true)
     if (editing) {
-      const { error } = await supabase.from('show_orders').update({ vendor_id: vendorId, brand, stores: fStores }).eq('id', editing.id)
+      const { error } = await supabase.from('show_orders').update({ vendor_id: vendorId, brand, stores: fStores, amounts }).eq('id', editing.id)
       if (error) { flash('❌ ' + error.message, true); setSaving(false); return }
       const added = fStores.filter(s => !editing.stores.includes(s))
       const removed = editing.stores.filter(s => !fStores.includes(s))
@@ -166,7 +170,7 @@ export default function ShowOrdersPage() {
       await removeBlankRows(editing.brand, removed)
       if (err) flash('⚠️ Saved, but Season Book rows failed: ' + err, true); else flash('✅ Show order updated')
     } else {
-      const { error } = await supabase.from('show_orders').insert({ season, vendor_id: vendorId, brand, stores: fStores, created_by: user.userid })
+      const { error } = await supabase.from('show_orders').insert({ season, vendor_id: vendorId, brand, stores: fStores, amounts, created_by: user.userid })
       if (error) { flash('❌ ' + error.message, true); setSaving(false); return }
       const err = await addBlankRows(brand, vendorId, fStores)
       // make sure vendor exists for future lookups
@@ -238,10 +242,13 @@ export default function ShowOrdersPage() {
   vendor_id text,
   brand text not null,
   stores text[] not null default '{}',
+  amounts jsonb default '{}',
   created_by text,
   created_at timestamptz default now()
 );
+alter table show_orders add column if not exists amounts jsonb default '{}';
 alter table show_orders enable row level security;
+drop policy if exists "show_orders all" on show_orders;
 create policy "show_orders all" on show_orders for all using (true) with check (true);`}</pre>
           </div>
         )}
@@ -262,7 +269,8 @@ create policy "show_orders all" on show_orders for all using (true) with check (
                   <span style={{ marginLeft: 'auto', fontSize: 10, color: '#9ca3af' }}>{displayUser(o.created_by)} · {new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
-                  {(o.stores ?? []).map(s => <span key={s} style={{ background: '#fbe4e8', color: tealD, fontSize: 11, fontWeight: 800, borderRadius: 5, padding: '2px 8px' }}>{s}</span>)}
+                  {(o.stores ?? []).map(s => <span key={s} style={{ background: '#fbe4e8', color: tealD, fontSize: 11, fontWeight: 800, borderRadius: 5, padding: '2px 8px' }}>{s}{o.amounts?.[s] ? ` · $${o.amounts[s].toLocaleString('en-US')}` : ''}</span>)}
+                  {o.amounts && Object.keys(o.amounts).length > 0 && <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 900, color: tealD }}>Total ${Object.values(o.amounts).reduce((a, b) => a + b, 0).toLocaleString('en-US')}</span>}
                 </div>
               </div>
             ))}
@@ -307,6 +315,22 @@ create policy "show_orders all" on show_orders for all using (true) with check (
               style={{ background: 'none', border: 'none', color: teal, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0, marginBottom: 12 }}>
               {fStores.length === storeList.length ? 'Clear all' : 'Select all'}
             </button>
+
+            {fStores.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <label style={{ fontSize: 11, fontWeight: 800, color: tealD }}>Amount per store <span style={{ color: '#9ca3af', fontWeight: 600 }}>(optional)</span></label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 6 }}>
+                  {fStores.map(st => (
+                    <div key={st} style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#fdf6f6', border: `1.5px solid ${border}`, borderRadius: 8, padding: '4px 8px' }}>
+                      <span style={{ fontSize: 12, fontWeight: 900, color: tealD, minWidth: 38 }}>{st}</span>
+                      <span style={{ color: '#9ca3af' }}>$</span>
+                      <input type="number" inputMode="decimal" min="0" value={fAmounts[st] ?? ''} onChange={e => setFAmounts(prev => ({ ...prev, [st]: e.target.value }))}
+                        placeholder="0.00" style={{ width: '100%', minWidth: 0, border: 'none', background: 'transparent', outline: 'none', fontSize: 14, fontWeight: 700 }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {!editing && <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12 }}>Saving adds a blank Drop 1 row for each checked store in Season Book {season}, so the invoice team knows what to expect.</div>}
 
