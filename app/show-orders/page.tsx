@@ -253,8 +253,8 @@ export default function ShowOrdersPage() {
           .so-add-header { display: none !important; }
           .so-header { grid-template-columns: auto 1fr !important; padding: 8px 10px !important; }
           .so-header > div:nth-child(2) { justify-content: flex-end; }
-          .so-title { font-size: 13px !important; letter-spacing: 0.03em !important; }
-          .so-season { font-size: 13px !important; padding: 0 7px !important; }
+          .so-title { font-size: 15px !important; letter-spacing: 0.04em !important; }
+          .so-season { font-size: 14px !important; padding: 0 8px !important; }
           .so-home { padding: 4px 8px !important; font-size: 11px !important; }
           .so-add-below { display: block; }
         }
