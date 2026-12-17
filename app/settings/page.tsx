@@ -11,7 +11,7 @@ import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { User } from '@/lib/types'
 import { VENDOR_DATA, VendorRow } from '@/lib/vendors'
-import { SEASON_MODULES, FALLBACK_SEASON, loadDefaultSeasons } from '@/lib/defaultSeasons'
+import { SEASON_MODULES, FALLBACK_SEASON, loadDefaultSeasons, loadShowOrderStores } from '@/lib/defaultSeasons'
 
 const ALL_MODULES = [
   { id: 'autocsv',     label: 'Auto CSV' },
@@ -92,7 +92,15 @@ export default function SettingsPage() {
   // Default seasons tab
   const [defSeasons, setDefSeasons] = useState<Record<string, string>>({})
   const SEASON_CHOICES = ['SS24','SS25','SS26','SS27','SS28','SS29','AW24','AW25','AW26','AW27','AW28','AW29']
-  useEffect(() => { loadDefaultSeasons().then(setDefSeasons) }, [])
+  const [showStores, setShowStores] = useState<string[]>([])
+  useEffect(() => { loadDefaultSeasons().then(setDefSeasons); loadShowOrderStores().then(setShowStores) }, [])
+  async function toggleShowStore(st: string) {
+    const base = showStores.length ? showStores : stores.filter(x => x !== 'ALL')
+    const next = base.includes(st) ? base.filter(x => x !== st) : [...base, st]
+    setShowStores(next)
+    const { error } = await supabase.from('app_config').upsert({ key: 'show_order_stores', value: JSON.stringify(next) }, { onConflict: 'key' })
+    if (error) showToast('❌ ' + error.message, 'err'); else showToast('✅ Saved')
+  }
   async function setDefaultSeason(moduleId: string, val: string) {
     const next = { ...defSeasons, [moduleId]: val }
     setDefSeasons(next)
@@ -623,17 +631,37 @@ export default function SettingsPage() {
 
       {/* ══ DEFAULT SEASONS TAB ═════════════════════════════════════════════ */}
       {tab === 'seasons' && (
-        <div style={{ padding: '14px 16px 60px', maxWidth: 480 }}>
-          <div style={{ fontSize: 12, color: '#9b8ec4', marginBottom: 12 }}>The season each module opens on for everyone. Users can still switch seasons inside a module, but it always starts here.</div>
-          {SEASON_MODULES.map(m => (
-            <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fff', border: `1px solid ${border}`, borderRadius: 7, padding: '8px 12px', marginBottom: 6 }}>
-              <span style={{ fontWeight: 800, color: '#3730a3', fontSize: 13 }}>{m.label}</span>
-              <select value={defSeasons[m.id] || FALLBACK_SEASON} onChange={e => setDefaultSeason(m.id, e.target.value)}
-                style={{ padding: '4px 8px', borderRadius: 6, border: `1px solid ${border}`, fontWeight: 800, fontSize: 13 }}>
-                {SEASON_CHOICES.map(sn => <option key={sn}>{sn}</option>)}
-              </select>
-            </div>
-          ))}
+        <div style={{ padding: '16px 16px 60px', maxWidth: 560 }}>
+          <div style={{ fontSize: 15, fontWeight: 900, color: purpleD, marginBottom: 2 }}>📅 Opening Season</div>
+          <div style={{ fontSize: 12, color: '#9b8ec4', marginBottom: 12 }}>Where each module starts when anyone opens it. People can still switch inside, but it always starts here.</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10, marginBottom: 26 }}>
+            {SEASON_MODULES.map(m => (
+              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `1.5px solid ${m.bg}`, borderRadius: 14, padding: '10px 12px', boxShadow: '0 2px 8px rgba(124,58,237,0.06)' }}>
+                <div style={{ width: 46, height: 46, borderRadius: 13, background: m.bg, color: m.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>{m.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, color: '#3730a3', fontSize: 13, marginBottom: 4 }}>{m.label}</div>
+                  <select value={defSeasons[m.id] || FALLBACK_SEASON} onChange={e => setDefaultSeason(m.id, e.target.value)}
+                    style={{ width: '100%', padding: '4px 8px', borderRadius: 8, border: `1.5px solid ${m.bg}`, background: m.bg + '55', color: m.color, fontWeight: 800, fontSize: 13 }}>
+                    {SEASON_CHOICES.map(sn => <option key={sn}>{sn}</option>)}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ fontSize: 15, fontWeight: 900, color: purpleD, marginBottom: 2 }}>🎪 Show Orders — Stores</div>
+          <div style={{ fontSize: 12, color: '#9b8ec4', marginBottom: 10 }}>Tick the stores the show team can pick for. Only these appear as checkboxes in Show Orders.</div>
+          <div style={{ background: '#fff', border: '1.5px solid #fde2e4', borderRadius: 14, padding: 12, display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+            {stores.filter(x => x !== 'ALL').map(st => {
+              const on = showStores.length === 0 || showStores.includes(st)
+              return (
+                <button key={st} onClick={() => toggleShowStore(st)}
+                  style={{ padding: '6px 13px', borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: 'pointer', border: `1.5px solid ${on ? '#d4879c' : '#e5e7eb'}`, background: on ? '#fde2e4' : '#fff', color: on ? '#9d4a5c' : '#9ca3af' }}>
+                  {on ? '✓ ' : ''}{st}
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
 

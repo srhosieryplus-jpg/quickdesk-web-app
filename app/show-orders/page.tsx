@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
-import { getDefaultSeason } from '@/lib/defaultSeasons'
+import { getDefaultSeason, loadShowOrderStores } from '@/lib/defaultSeasons'
 import { User } from '@/lib/types'
 import { VENDOR_DATA, VendorRow } from '@/lib/vendors'
 
@@ -74,6 +74,8 @@ export default function ShowOrdersPage() {
         const parsed: string[] = data?.value ? JSON.parse(data.value) : []
         if (parsed.length) setStoreList(parsed.filter(s => s !== 'ALL'))
       } catch {}
+      // Settings → Default Seasons → "Show Orders — Stores" narrows this list
+      loadShowOrderStores().then(allowed => { if (allowed.length) setStoreList(prev => prev.filter(s => allowed.includes(s))) })
     })
     supabase.from('vendors').select('vendor_id, brand, active').order('vendor_id').then(({ data, error }) => {
       if (!error && data && data.length > 0) setVendors((data as VendorRow[]).filter(v => v.active !== false))
