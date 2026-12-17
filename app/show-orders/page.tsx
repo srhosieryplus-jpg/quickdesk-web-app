@@ -219,23 +219,30 @@ export default function ShowOrdersPage() {
         </div>
       </div>
 
-      <div style={{ background: teal, color: '#fff', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8, position: 'relative', minHeight: 44 }}>
-        <button onClick={() => setShowSeasonPanel(true)} title="Previous seasons"
-          style={{ background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', borderRadius: 6, padding: '6px 7px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {[0, 1, 2].map(i => <span key={i} style={{ display: 'block', width: 16, height: 2, background: '#fff', borderRadius: 1 }} />)}
-        </button>
-        <button onClick={() => router.push('/selector')} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>← Home</button>
-        <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-          <span style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.06em' }}>🎪 SHOW ORDERS</span>
-          <span onClick={() => setShowSeasonPanel(true)} style={{ fontSize: 16, fontWeight: 900, background: 'rgba(255,255,255,0.25)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 7, padding: '0 10px', cursor: 'pointer' }}>{season}</span>
+      <div className="so-header" style={{ background: teal, color: '#fff', padding: '10px 16px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8, minHeight: 44 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifySelf: 'start' }}>
+          <button onClick={() => setShowSeasonPanel(true)} title="Previous seasons"
+            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', borderRadius: 6, padding: '6px 7px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {[0, 1, 2].map(i => <span key={i} style={{ display: 'block', width: 16, height: 2, background: '#fff', borderRadius: 1 }} />)}
+          </button>
+          <button className="so-home" onClick={() => router.push('/selector')} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>← Home</button>
         </div>
-        <button className="so-add-header" onClick={openCreate} style={{ marginLeft: 'auto', background: '#fff', color: tealD, border: 'none', borderRadius: 7, padding: '7px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}>+ New</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+          <span className="so-title" style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.06em' }}>🎪 SHOW ORDERS</span>
+          <span className="so-season" onClick={() => setShowSeasonPanel(true)} style={{ fontSize: 16, fontWeight: 900, background: 'rgba(255,255,255,0.25)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 7, padding: '0 10px', cursor: 'pointer' }}>{season}</span>
+        </div>
+        <button className="so-add-header" onClick={openCreate} style={{ justifySelf: 'end', background: '#fff', color: tealD, border: 'none', borderRadius: 7, padding: '7px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}>+ New</button>
       </div>
 
       <style>{`
         .so-add-below { display: none; }
         @media (max-width: 600px) {
           .so-add-header { display: none !important; }
+          .so-header { grid-template-columns: auto 1fr !important; padding: 8px 10px !important; }
+          .so-header > div:nth-child(2) { justify-content: flex-end; }
+          .so-title { font-size: 13px !important; letter-spacing: 0.03em !important; }
+          .so-season { font-size: 13px !important; padding: 0 7px !important; }
+          .so-home { padding: 4px 8px !important; font-size: 11px !important; }
           .so-add-below { display: block; }
         }
       `}</style>
