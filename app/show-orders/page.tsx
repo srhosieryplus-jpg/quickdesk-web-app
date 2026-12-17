@@ -52,7 +52,8 @@ export default function ShowOrdersPage() {
   const [fVendor, setFVendor] = useState('')
   const [fBrand, setFBrand] = useState('')
   const [fStores, setFStores] = useState<string[]>([])
-  const [showSuggest, setShowSuggest] = useState(false)
+  const [showSuggest, setShowSuggest] = useState<'' | 'vendor' | 'brand'>('')
+  const [showSeasonPanel, setShowSeasonPanel] = useState(false)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const suggestRef = useRef<HTMLDivElement>(null)
@@ -88,7 +89,7 @@ export default function ShowOrdersPage() {
 
   useEffect(() => {
     function onDown(e: MouseEvent) {
-      if (suggestRef.current && !suggestRef.current.contains(e.target as Node)) setShowSuggest(false)
+      if (suggestRef.current && !suggestRef.current.contains(e.target as Node)) setShowSuggest('')
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -109,10 +110,12 @@ export default function ShowOrdersPage() {
   useEffect(() => { if (user) fetchOrders(season) }, [season, user])
 
   const suggestions = useMemo(() => {
-    const q = fBrand.trim().toLowerCase()
-    if (!q) return []
-    return vendors.filter(v => v.brand.toLowerCase().includes(q) || (v.vendor_id ?? '').toLowerCase().includes(q)).slice(0, 8)
-  }, [fBrand, vendors])
+    const q = (showSuggest === 'vendor' ? fVendor : fBrand).trim().toLowerCase()
+    if (!showSuggest || !q) return []
+    return vendors.filter(v => showSuggest === 'vendor'
+      ? (v.vendor_id ?? '').toLowerCase().includes(q)
+      : v.brand.toLowerCase().includes(q) || (v.vendor_id ?? '').toLowerCase().includes(q)).slice(0, 8)
+  }, [showSuggest, fVendor, fBrand, vendors])
 
   function openCreate() {
     setEditing(null); setFVendor(''); setFBrand(''); setFStores([]); setShowForm(true)
@@ -196,13 +199,33 @@ export default function ShowOrdersPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: tealL, fontFamily: 'Inter, sans-serif' }}>
-      <div style={{ background: teal, color: '#fff', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <button onClick={() => router.push('/selector')} style={{ background: 'rgba(255,255,255,0.18)', border: 'none', color: '#fff', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>← Home</button>
-        <span style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.06em' }}>🎪 SHOW ORDERS</span>
-        <select value={season} onChange={e => setSeason(e.target.value)} style={{ marginLeft: 'auto', padding: '5px 8px', borderRadius: 6, border: 'none', fontWeight: 800, fontSize: 13 }}>
-          {seasons.map(s => <option key={s}>{s}</option>)}
-        </select>
-        <button onClick={openCreate} style={{ background: '#fff', color: tealD, border: 'none', borderRadius: 7, padding: '7px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}>+ New</button>
+      {showSeasonPanel && <div onClick={() => setShowSeasonPanel(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 900 }} />}
+      <div style={{ position: 'fixed', top: 0, bottom: 0, left: 0, width: 220, background: '#fff', zIndex: 950, display: 'flex', flexDirection: 'column', boxShadow: '4px 0 24px rgba(0,0,0,0.15)', transform: showSeasonPanel ? 'translateX(0)' : 'translateX(-105%)', transition: 'transform 0.22s ease' }}>
+        <div style={{ background: teal, padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 14, fontWeight: 900, color: '#fff', letterSpacing: '0.06em' }}>📅 Seasons</span>
+          <button onClick={() => setShowSeasonPanel(false)} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          {seasons.map(sn => (
+            <div key={sn} onClick={() => { setSeason(sn); setShowSeasonPanel(false) }}
+              style={{ padding: '11px 18px', fontSize: 14, fontWeight: 800, cursor: 'pointer', color: season === sn ? tealD : '#6b7280', background: season === sn ? '#fbe4e8' : 'transparent', borderLeft: `4px solid ${season === sn ? teal : 'transparent'}` }}>
+              {sn}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ background: teal, color: '#fff', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8, position: 'relative', minHeight: 44 }}>
+        <button onClick={() => setShowSeasonPanel(true)} title="Previous seasons"
+          style={{ background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', borderRadius: 6, padding: '6px 7px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {[0, 1, 2].map(i => <span key={i} style={{ display: 'block', width: 16, height: 2, background: '#fff', borderRadius: 1 }} />)}
+        </button>
+        <button onClick={() => router.push('/selector')} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>← Home</button>
+        <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.06em' }}>🎪 SHOW ORDERS</span>
+          <span onClick={() => setShowSeasonPanel(true)} style={{ fontSize: 16, fontWeight: 900, background: 'rgba(255,255,255,0.25)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 7, padding: '0 10px', cursor: 'pointer' }}>{season}</span>
+        </div>
+        <button onClick={openCreate} style={{ marginLeft: 'auto', background: '#fff', color: tealD, border: 'none', borderRadius: 7, padding: '7px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}>+ New</button>
       </div>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: 16 }}>
@@ -255,23 +278,25 @@ create policy "show_orders all" on show_orders for all using (true) with check (
               <button onClick={() => setShowForm(false)} style={{ marginLeft: 'auto', background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
             </div>
 
-            <div ref={suggestRef} style={{ position: 'relative', marginBottom: 12 }}>
-              <label style={{ fontSize: 11, fontWeight: 800, color: tealD }}>Brand</label>
-              <input value={fBrand} onChange={e => { setFBrand(e.target.value); setShowSuggest(true) }} onFocus={() => setShowSuggest(true)} placeholder="Search brand…" style={inp} />
+            <div ref={suggestRef} style={{ position: 'relative' }}>
+              <div style={{ marginBottom: 12 }}>
+                <label style={{ fontSize: 11, fontWeight: 800, color: tealD }}>Vendor ID</label>
+                <input value={fVendor} onChange={e => { setFVendor(e.target.value); setShowSuggest('vendor') }} onFocus={() => setShowSuggest('vendor')} placeholder="Search vendor ID…" style={inp} />
+              </div>
+              <div style={{ marginBottom: 12 }}>
+                <label style={{ fontSize: 11, fontWeight: 800, color: tealD }}>Brand</label>
+                <input value={fBrand} onChange={e => { setFBrand(e.target.value); setShowSuggest('brand') }} onFocus={() => setShowSuggest('brand')} placeholder="Search brand…" style={inp} />
+              </div>
               {showSuggest && suggestions.length > 0 && (
-                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#fff', border: `1.5px solid ${border}`, borderRadius: 8, zIndex: 20, maxHeight: 220, overflowY: 'auto', boxShadow: '0 6px 24px rgba(0,0,0,0.14)' }}>
+                <div style={{ position: 'absolute', top: showSuggest === 'vendor' ? 58 : 122, left: 0, right: 0, background: '#fff', border: `1.5px solid ${border}`, borderRadius: 8, zIndex: 20, maxHeight: 220, overflowY: 'auto', boxShadow: '0 6px 24px rgba(0,0,0,0.14)' }}>
                   {suggestions.map((v, i) => (
-                    <div key={i} onClick={() => { setFBrand(v.brand); setFVendor(v.vendor_id ?? ''); setShowSuggest(false) }}
+                    <div key={i} onClick={() => { setFBrand(v.brand); setFVendor(v.vendor_id ?? ''); setShowSuggest('') }}
                       style={{ padding: '8px 10px', fontSize: 13, cursor: 'pointer', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between' }}>
-                      <b>{v.brand}</b><span style={{ color: '#6b7280', fontSize: 11 }}>{v.vendor_id}</span>
+                      <b>{v.vendor_id}</b><span style={{ color: '#6b7280', fontSize: 12 }}>{v.brand}</span>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, fontWeight: 800, color: tealD }}>Vendor ID</label>
-              <input value={fVendor} onChange={e => setFVendor(e.target.value)} placeholder="Auto-fills when you pick a brand" style={inp} />
             </div>
 
             <label style={{ fontSize: 11, fontWeight: 800, color: tealD }}>Picking for stores</label>
