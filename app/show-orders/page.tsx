@@ -232,7 +232,7 @@ export default function ShowOrdersPage() {
         </div>
       </div>
 
-      <div className="so-header" style={{ background: teal, color: '#fff', padding: '10px 16px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8, minHeight: 44 }}>
+      <div className="so-header" style={{ background: teal, color: '#fff', padding: '10px 16px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8, minHeight: 44, position: 'sticky', top: 0, zIndex: 100, paddingTop: 'calc(10px + env(safe-area-inset-top))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifySelf: 'start' }}>
           <button onClick={() => setShowSeasonPanel(true)} title="Previous seasons"
             style={{ background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', borderRadius: 6, padding: '6px 7px', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -251,10 +251,10 @@ export default function ShowOrdersPage() {
         .so-add-below { display: none; }
         @media (max-width: 600px) {
           .so-add-header { display: none !important; }
-          .so-header { grid-template-columns: auto 1fr !important; padding: 8px 10px !important; }
+          .so-header { grid-template-columns: auto 1fr !important; padding: 8px 10px !important; padding-top: calc(8px + env(safe-area-inset-top)) !important; }
           .so-header > div:nth-child(2) { justify-content: flex-end; }
-          .so-title { font-size: 15px !important; letter-spacing: 0.04em !important; }
-          .so-season { font-size: 14px !important; padding: 0 8px !important; }
+          .so-title { font-size: 17px !important; letter-spacing: 0.04em !important; }
+          .so-season { font-size: 15px !important; padding: 0 8px !important; }
           .so-home { padding: 4px 8px !important; font-size: 11px !important; }
           .so-add-below { display: block; }
         }
