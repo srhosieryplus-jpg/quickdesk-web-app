@@ -11,6 +11,7 @@ import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { User } from '@/lib/types'
 import { VENDOR_DATA, VendorRow } from '@/lib/vendors'
+import { SEASON_MODULES, FALLBACK_SEASON, loadDefaultSeasons } from '@/lib/defaultSeasons'
 
 const ALL_MODULES = [
   { id: 'autocsv',     label: 'Auto CSV' },
@@ -54,7 +55,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState('')
   const [toastType, setToastType] = useState<'ok' | 'err'>('ok')
-  const [tab, setTab] = useState<'users' | 'vendors' | 'stores'>('users')
+  const [tab, setTab] = useState<'users' | 'vendors' | 'stores' | 'seasons'>('users')
   const [goingHome, setGoingHome] = useState(false)
   const [dirty, setDirty] = useState<Record<string, string[]>>({})
 
@@ -87,6 +88,17 @@ export default function SettingsPage() {
   const [vendorsSaving, setVendorsSaving] = useState(false)
 
   const ctxRef = useRef<HTMLDivElement>(null)
+
+  // Default seasons tab
+  const [defSeasons, setDefSeasons] = useState<Record<string, string>>({})
+  const SEASON_CHOICES = ['SS24','SS25','SS26','SS27','SS28','SS29','AW24','AW25','AW26','AW27','AW28','AW29']
+  useEffect(() => { loadDefaultSeasons().then(setDefSeasons) }, [])
+  async function setDefaultSeason(moduleId: string, val: string) {
+    const next = { ...defSeasons, [moduleId]: val }
+    setDefSeasons(next)
+    const { error } = await supabase.from('app_config').upsert({ key: 'default_seasons', value: JSON.stringify(next) }, { onConflict: 'key' })
+    if (error) showToast('❌ ' + error.message, 'err'); else showToast('✅ Saved')
+  }
 
   function saveStores(next: string[]) {
     setStores(next)
@@ -389,6 +401,7 @@ export default function SettingsPage() {
         <button className={`settings-tab ${tab === 'users' ? 'active' : ''}`} onClick={() => setTab('users')}>👤 User IDs</button>
         <button className={`settings-tab ${tab === 'vendors' ? 'active' : ''}`} onClick={() => setTab('vendors')}>🏷 Vendors / Brands</button>
         <button className={`settings-tab ${tab === 'stores' ? 'active' : ''}`} onClick={() => setTab('stores')}>🏪 Store IDs</button>
+        <button className={`settings-tab ${tab === 'seasons' ? 'active' : ''}`} onClick={() => setTab('seasons')}>📅 Default Seasons</button>
       </div>
       </div>{/* end sticky header+tabs wrapper */}
 
@@ -605,6 +618,22 @@ export default function SettingsPage() {
           <div style={{ padding: '5px 14px', background: purpleLight, borderTop: `1px solid ${border}`, fontSize: 11, color: '#9b8ec4', width: '100%', boxSizing: 'border-box' }}>
             {filteredVendors.filter(v => v.active !== false).length} active · {filteredVendors.filter(v => v.active === false).length} inactive · {filteredVendors.length} shown of {vendors.length} total · Right-click a row to edit or delete
           </div>
+        </div>
+      )}
+
+      {/* ══ DEFAULT SEASONS TAB ═════════════════════════════════════════════ */}
+      {tab === 'seasons' && (
+        <div style={{ padding: '14px 16px 60px', maxWidth: 480 }}>
+          <div style={{ fontSize: 12, color: '#9b8ec4', marginBottom: 12 }}>The season each module opens on for everyone. Users can still switch seasons inside a module, but it always starts here.</div>
+          {SEASON_MODULES.map(m => (
+            <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fff', border: `1px solid ${border}`, borderRadius: 7, padding: '8px 12px', marginBottom: 6 }}>
+              <span style={{ fontWeight: 800, color: '#3730a3', fontSize: 13 }}>{m.label}</span>
+              <select value={defSeasons[m.id] || FALLBACK_SEASON} onChange={e => setDefaultSeason(m.id, e.target.value)}
+                style={{ padding: '4px 8px', borderRadius: 6, border: `1px solid ${border}`, fontWeight: 800, fontSize: 13 }}>
+                {SEASON_CHOICES.map(sn => <option key={sn}>{sn}</option>)}
+              </select>
+            </div>
+          ))}
         </div>
       )}
 

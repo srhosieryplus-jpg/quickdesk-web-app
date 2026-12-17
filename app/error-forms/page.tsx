@@ -10,6 +10,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { getDefaultSeason } from '@/lib/defaultSeasons'
 import { User } from '@/lib/types'
 import { BRAND_LIST } from '@/lib/brands'
 
@@ -225,6 +226,8 @@ export default function ErrorFormsPage() {
   const allSeasons = buildSeasons(extraSeasons)
   const [seasonCounts, setSeasonCounts] = useState<Record<string, { open: number; closed: number }>>({})
 
+  // Open on the season set in Settings → Default Seasons
+  useEffect(() => { getDefaultSeason('error_forms').then(d => setSeason(d)) }, [])
   useEffect(() => {
     if (!showSeasonPanel) return
     supabase.from('error_forms').select('season, final_date').then(({ data }) => {

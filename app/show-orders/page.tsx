@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { getDefaultSeason } from '@/lib/defaultSeasons'
 import { User } from '@/lib/types'
 import { VENDOR_DATA, VendorRow } from '@/lib/vendors'
 
@@ -61,6 +62,8 @@ export default function ShowOrdersPage() {
     setTimeout(() => setToast(null), 3500)
   }
 
+  // Open on the season set in Settings → Default Seasons
+  useEffect(() => { getDefaultSeason('show_orders').then(d => setSeason(d)) }, [])
   useEffect(() => {
     const u = getSession()
     if (!u) { router.push('/'); return }

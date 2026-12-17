@@ -10,6 +10,7 @@ import { useEffect, useState, useCallback, useRef, useMemo, Fragment } from 'rea
 import { useRouter } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { getDefaultSeason } from '@/lib/defaultSeasons'
 import { User } from '@/lib/types'
 import { BRAND_LIST } from '@/lib/brands'
 import { VENDOR_DATA } from '@/lib/vendors'
@@ -963,6 +964,8 @@ export default function SeasonBookPage() {
     setLoading(false)
   }, [])
 
+  // Open on the season set in Settings → Default Seasons
+  useEffect(() => { getDefaultSeason('season_book').then(d => setSeason(d)) }, [])
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth <= 600 || (window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 900))
     checkMobile()

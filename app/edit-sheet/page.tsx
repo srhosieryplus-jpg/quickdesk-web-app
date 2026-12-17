@@ -10,6 +10,7 @@ import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { getDefaultSeason } from '@/lib/defaultSeasons'
 import { User } from '@/lib/types'
 import { BRAND_LIST } from '@/lib/brands'
 
@@ -170,6 +171,8 @@ export default function EditSheetPage() {
   const [bmUploadTarget, setBmUploadTarget] = useState<string | null>(null) // row id to attach PDF to
 
   // ── Init ──────────────────────────────────────────────────────────────────
+  // Open on the season set in Settings → Default Seasons
+  useEffect(() => { getDefaultSeason('edit_sheet').then(d => setSeason(d)) }, [])
   useEffect(() => {
     const u = getSession()
     if (!u) { router.push('/'); return }
