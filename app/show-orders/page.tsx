@@ -229,10 +229,18 @@ export default function ShowOrdersPage() {
           <span style={{ fontSize: 18, fontWeight: 900, letterSpacing: '0.06em' }}>🎪 SHOW ORDERS</span>
           <span onClick={() => setShowSeasonPanel(true)} style={{ fontSize: 16, fontWeight: 900, background: 'rgba(255,255,255,0.25)', border: '1.5px solid rgba(255,255,255,0.5)', borderRadius: 7, padding: '0 10px', cursor: 'pointer' }}>{season}</span>
         </div>
-        <button onClick={openCreate} style={{ marginLeft: 'auto', background: '#fff', color: tealD, border: 'none', borderRadius: 7, padding: '7px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}>+ New</button>
+        <button className="so-add-header" onClick={openCreate} style={{ marginLeft: 'auto', background: '#fff', color: tealD, border: 'none', borderRadius: 7, padding: '7px 14px', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}>+ New</button>
       </div>
 
+      <style>{`
+        .so-add-below { display: none; }
+        @media (max-width: 600px) {
+          .so-add-header { display: none !important; }
+          .so-add-below { display: block; }
+        }
+      `}</style>
       <div style={{ maxWidth: 900, margin: '0 auto', padding: 16 }}>
+        <button className="so-add-below" onClick={openCreate} style={{ width: '100%', background: teal, color: '#fff', border: 'none', borderRadius: 10, padding: '11px', fontWeight: 900, fontSize: 14, cursor: 'pointer', marginBottom: 12 }}>+ New Show Order</button>
         {setupMissing && (
           <div style={{ background: '#fef3c7', border: '1.5px solid #fcd34d', borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 13, color: '#78350f' }}>
             <b>One-time setup needed:</b> run this in the Supabase SQL editor, then refresh.
