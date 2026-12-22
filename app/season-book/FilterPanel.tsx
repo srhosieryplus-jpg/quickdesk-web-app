@@ -7,7 +7,8 @@ import {
 
 const purple = '#7c3aed', purpleD = '#5b21b6', border = '#d4c8f0', gray = '#6b7280'
 
-const sel: React.CSSProperties = { padding: '6px 8px', borderRadius: 7, border: `1.5px solid ${border}`, fontSize: 13, background: '#fff', minWidth: 0 }
+const sel: React.CSSProperties = { padding: '6px 8px', borderRadius: 7, border: `1.5px solid ${border}`, fontSize: 13, background: '#fff', minWidth: 0, width: 'auto', flex: '1 1 0' }
+const valBox: React.CSSProperties = { ...sel, flex: '0 1 84px', width: 84 }
 const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function FilterPanel({
@@ -71,7 +72,7 @@ export default function FilterPanel({
             const ops = opsFor(kind)
             const needsValue = (kind === 'number' && ['gt', 'lt', 'eq'].includes(f.op)) || (kind === 'text' && f.op === 'contains')
             return (
-              <div key={i} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', background: '#f5f3ff', border: `1px solid ${border}`, borderRadius: 9, padding: 8, marginBottom: 7 }}>
+              <div key={i} style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', alignItems: 'center', background: '#f5f3ff', border: `1px solid ${border}`, borderRadius: 9, padding: 8, marginBottom: 7 }}>
                 <select value={f.field} onChange={e => changeField(i, e.target.value)} style={{ ...sel, fontWeight: 800, color: purpleD }}>
                   {SB_FIELDS.map(x => <option key={x.key} value={x.key}>{x.label}</option>)}
                 </select>
@@ -92,14 +93,14 @@ export default function FilterPanel({
                   </select>
                 )}
                 {kind === 'drop' && (
-                  <input value={f.value ?? ''} inputMode="numeric" onChange={e => updateFilter(i, { value: e.target.value })} placeholder="#" style={{ ...sel, width: 64 }} />
+                  <input value={f.value ?? ''} inputMode="numeric" onChange={e => updateFilter(i, { value: e.target.value })} placeholder="#" style={valBox} />
                 )}
                 {needsValue && (
                   <input value={f.value ?? ''} onChange={e => updateFilter(i, { value: e.target.value })}
-                    inputMode={kind === 'number' ? 'decimal' : 'text'} placeholder={kind === 'number' ? '0.00' : 'text'} style={{ ...sel, width: 90 }} />
+                    inputMode={kind === 'number' ? 'decimal' : 'text'} placeholder={kind === 'number' ? '0.00' : 'text'} style={valBox} />
                 )}
                 <button onClick={() => setView({ ...view, filters: view.filters.filter((_, idx) => idx !== i) })}
-                  style={{ marginLeft: 'auto', background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 6, padding: '5px 9px', cursor: 'pointer', fontWeight: 800 }}>✕</button>
+                  style={{ flexShrink: 0, background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 6, padding: '6px 9px', cursor: 'pointer', fontWeight: 800 }}>✕</button>
               </div>
             )
           })}
