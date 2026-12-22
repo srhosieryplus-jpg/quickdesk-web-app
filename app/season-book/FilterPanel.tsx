@@ -138,6 +138,10 @@ export default function FilterPanel({
           </div>
           <div style={{ fontSize: 11, color: gray, marginBottom: 14 }}>Brand and Store always show.</div>
 
+          <div style={{ fontSize: 11, color: gray, marginBottom: 12 }}>
+            ⭐ Saving keeps your <b>columns</b> as the way Season Book opens. Your <b>filters</b> are saved too, but they only switch on when you tap <b>⭐ My filter</b> in the bar.
+          </div>
+
           {/* ── Live totals ── */}
           <div style={{ background: '#f5f3ff', border: `1px solid ${border}`, borderRadius: 10, padding: '10px 12px', fontSize: 12, color: '#374151' }}>
             <div style={{ fontWeight: 900, color: purpleD, marginBottom: 4 }}>{t.count} row{t.count !== 1 ? 's' : ''} match</div>
@@ -151,8 +155,8 @@ export default function FilterPanel({
         </div>
 
         <div style={{ display: 'flex', gap: 8, padding: '12px 16px', borderTop: `1px solid ${border}`, flexWrap: 'wrap' }}>
-          <button onClick={() => setView({ filters: [], match: 'all', columns: DEFAULT_COLUMNS, sort: null })}
-            style={{ background: '#f3f4f6', color: '#374151', border: 'none', borderRadius: 8, padding: '9px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Reset to all</button>
+          <button onClick={() => setView({ filters: [], match: 'all', columns: view.columns, sort: null })}
+            style={{ background: '#f3f4f6', color: '#374151', border: 'none', borderRadius: 8, padding: '9px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Clear filters</button>
           <button onClick={onSaveDefault} disabled={saving}
             style={{ marginLeft: 'auto', background: '#fff', color: purpleD, border: `1.5px solid ${purple}`, borderRadius: 8, padding: '9px 12px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
             {saving ? 'Saving…' : hasDefault ? '⭐ Update my default' : '⭐ Save as my default'}

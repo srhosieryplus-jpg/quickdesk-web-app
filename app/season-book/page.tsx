@@ -427,6 +427,8 @@ export default function SeasonBookPage() {
   const [sbView, setSbView] = useState<SbView>(EMPTY_VIEW)
   const [showFilterPanel, setShowFilterPanel] = useState(false)
   const [sbHasDefault, setSbHasDefault] = useState(false)
+  // Saved filter set — NOT applied on load; applied only when the user taps "My filter"
+  const [sbSavedFilter, setSbSavedFilter] = useState<Pick<SbView, 'filters' | 'match' | 'sort'> | null>(null)
   const [sbSavingView, setSbSavingView] = useState(false)
   const rows = useMemo(() => applyView(allRows, sbView), [allRows, sbView])
   const [loading, setLoading] = useState(false)
@@ -890,7 +892,13 @@ export default function SeasonBookPage() {
   useEffect(() => {
     if (!user || !hasFilters) return
     supabase.from('season_book_views').select('view').eq('userid', user.userid).maybeSingle().then(({ data }) => {
-      if (data?.view) { setSbView(sanitizeView(data.view)); setSbHasDefault(true) }
+      if (data?.view) {
+        const v = sanitizeView(data.view)
+        // Columns come back automatically; filters wait until the user taps "My filter"
+        setSbView({ ...EMPTY_VIEW, columns: v.columns })
+        setSbSavedFilter(v.filters.length || v.sort ? { filters: v.filters, match: v.match, sort: v.sort } : null)
+        setSbHasDefault(true)
+      }
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.userid, hasFilters])
@@ -902,7 +910,8 @@ export default function SeasonBookPage() {
     setSbSavingView(false)
     if (error) { showToast('❌ ' + error.message + ' — run the season_book_views SQL first', 'err'); return }
     setSbHasDefault(true)
-    showToast('⭐ Saved as your default view')
+    setSbSavedFilter(sbView.filters.length || sbView.sort ? { filters: sbView.filters, match: sbView.match, sort: sbView.sort } : null)
+    showToast('⭐ Saved — columns open by default, filters on tap')
   }
 
   // Fuzzy brand/vendor matcher — strips punctuation & spaces for comparison
@@ -1936,6 +1945,12 @@ export default function SeasonBookPage() {
           <button onClick={() => setShowFilterPanel(true)} title="Filters & columns"
             style={{ order: 3, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, background: isViewActive(sbView) ? purple : '#fff', color: isViewActive(sbView) ? '#fff' : purpleD, border: `1.5px solid ${purple}`, borderRadius: 7, padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: 'pointer', height: 34 }}>
             🎚 Filters{sbView.filters.length > 0 ? ` (${sbView.filters.length})` : ''}
+          </button>
+        )}
+        {hasFilters && sbSavedFilter && !isViewActive(sbView) && (
+          <button onClick={() => setSbView({ ...sbView, ...sbSavedFilter })} title="Apply the filter you saved"
+            style={{ order: 3, flexShrink: 0, background: '#fef3c7', color: '#92400e', border: '1.5px solid #fcd34d', borderRadius: 7, padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: 'pointer', height: 34 }}>
+            ⭐ My filter
           </button>
         )}
         {hasFilters && isViewActive(sbView) && !isMobile && (
