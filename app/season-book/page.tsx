@@ -14,6 +14,8 @@ import { getDefaultSeason } from '@/lib/defaultSeasons'
 import { User } from '@/lib/types'
 import { BRAND_LIST } from '@/lib/brands'
 import { VENDOR_DATA } from '@/lib/vendors'
+import { SbView, EMPTY_VIEW, DEFAULT_COLUMNS, applyView, isViewActive, sanitizeView } from '@/lib/sbFilters'
+import FilterPanel from './FilterPanel'
 
 // ── Data model ────────────────────────────────────────────────────────────────
 // season_ledger table columns:
@@ -420,7 +422,13 @@ export default function SeasonBookPage() {
   const headerSearchRef = useRef<HTMLDivElement>(null)
 
   // Data
-  const [rows, setRows] = useState<LedgerRow[]>([])
+  const [allRows, setRows] = useState<LedgerRow[]>([])
+  // ── Custom filters / columns (needs 'sb_filters' module or admin) ──────────
+  const [sbView, setSbView] = useState<SbView>(EMPTY_VIEW)
+  const [showFilterPanel, setShowFilterPanel] = useState(false)
+  const [sbHasDefault, setSbHasDefault] = useState(false)
+  const [sbSavingView, setSbSavingView] = useState(false)
+  const rows = useMemo(() => applyView(allRows, sbView), [allRows, sbView])
   const [loading, setLoading] = useState(false)
 
   // Active brand being viewed/edited
@@ -865,6 +873,37 @@ export default function SeasonBookPage() {
   // Payment/history/deposit access: STAR (admin) and MG only
   const canPay = ['STAR', 'MG'].includes(user?.userid?.toUpperCase() ?? '')
   const canSmartPaste = user?.userid?.toUpperCase() === 'STAR'
+  // Filters/columns feature: admin + anyone ticked for 'Season Book Filters' in Settings
+  const hasFilters = isAdmin || (user?.modules ?? []).includes('sb_filters')
+  const visibleCols = hasFilters ? sbView.columns : DEFAULT_COLUMNS
+  const vc = (k: string) => visibleCols.includes(k)
+  const colWidths = (() => {
+    const W: Record<string, number> = { brand: 18, log: 14, store: 8, order: 12, invoice: 10, pdf: 5, units: 7, total: 11, deposits: 11, duties: 8, shipping: 8, cc: 8, balance: 11, adjq: 7, adja: 8 }
+    const keys = ['brand', ...(vc('log') ? ['log'] : []), 'store', ...(vc('order') ? ['order'] : []), ...(vc('invoice') ? ['invoice'] : []), ...(vc('pdf') ? ['pdf'] : []),
+      ...(vc('units') ? ['units'] : []), ...(vc('total') ? ['total'] : []), ...(vc('deposits') ? ['deposits'] : []), ...(vc('duties') ? ['duties'] : []),
+      ...(vc('shipping') ? ['shipping'] : []), ...(vc('cc') ? ['cc'] : []), ...(vc('balance') ? ['balance'] : []), ...(seasonActive ? ['adjq', 'adja'] : [])]
+    const tot = keys.reduce((a, k) => a + W[k], 0)
+    return keys.map(k => ({ k, w: Math.round((W[k] / tot) * 1000) / 10 }))
+  })()
+
+  // Load this user's saved default view
+  useEffect(() => {
+    if (!user || !hasFilters) return
+    supabase.from('season_book_views').select('view').eq('userid', user.userid).maybeSingle().then(({ data }) => {
+      if (data?.view) { setSbView(sanitizeView(data.view)); setSbHasDefault(true) }
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.userid, hasFilters])
+
+  async function saveDefaultView() {
+    if (!user) return
+    setSbSavingView(true)
+    const { error } = await supabase.from('season_book_views').upsert({ userid: user.userid, view: sbView, updated_at: new Date().toISOString() }, { onConflict: 'userid' })
+    setSbSavingView(false)
+    if (error) { showToast('❌ ' + error.message + ' — run the season_book_views SQL first', 'err'); return }
+    setSbHasDefault(true)
+    showToast('⭐ Saved as your default view')
+  }
 
   // Fuzzy brand/vendor matcher — strips punctuation & spaces for comparison
   function normalize(s: string) { return s.toLowerCase().replace(/[^a-z0-9]/g, '') }
@@ -1542,6 +1581,11 @@ export default function SeasonBookPage() {
         }
       `}</style>
 
+      {showFilterPanel && hasFilters && (
+        <FilterPanel view={sbView} setView={setSbView} stores={Array.from(new Set(allRows.map(r => r.store))).sort()} rows={rows}
+          onSaveDefault={saveDefaultView} onClose={() => setShowFilterPanel(false)} saving={sbSavingView} hasDefault={sbHasDefault} />
+      )}
+
       {/* Season slide-out panel */}
       {showSeasonPanel && <div className="season-overlay" onClick={() => setShowSeasonPanel(false)} />}
       <div className={`season-panel${showSeasonPanel ? ' open' : ''}`}>
@@ -1888,6 +1932,19 @@ export default function SeasonBookPage() {
           </div>
         )}
 
+        {hasFilters && (
+          <button onClick={() => setShowFilterPanel(true)} title="Filters & columns"
+            style={{ order: 3, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, background: isViewActive(sbView) ? purple : '#fff', color: isViewActive(sbView) ? '#fff' : purpleD, border: `1.5px solid ${purple}`, borderRadius: 7, padding: '5px 10px', fontSize: 12, fontWeight: 800, cursor: 'pointer', height: 34 }}>
+            🎚 Filters{sbView.filters.length > 0 ? ` (${sbView.filters.length})` : ''}
+          </button>
+        )}
+        {hasFilters && isViewActive(sbView) && !isMobile && (
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#92400e', background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 20, padding: '3px 10px' }}>
+            Filtered · {rows.length} of {allRows.length} rows
+            <button onClick={() => setSbView({ ...sbView, filters: [], sort: null })} style={{ background: 'none', border: 'none', color: '#92400e', cursor: 'pointer', fontWeight: 900, marginLeft: 6 }}>✕</button>
+          </span>
+        )}
+
         {/* Spacer — desktop only */}
         {!isMobile && <div style={{ flex: 1 }} />}
       </div>
@@ -2109,31 +2166,25 @@ export default function SeasonBookPage() {
 
                       {/* Rows table — Brand is first column */}
                       <div className="sb-drop-table" style={{ overflowX: 'auto' }}>
-                      <table style={{ width: '100%', minWidth: 700, borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
+                      <table style={{ width: '100%', minWidth: Math.max(700, colWidths.length * 78), borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>
                         <colgroup>
-                          <col style={{ width: '18%' }} />{/* Brand */}
-                          <col style={{ width: '14%' }} />{/* Log # */}
-                          <col style={{ width: '8%' }} />{/* Store */}
-                          <col style={{ width: '12%' }} />{/* Order # */}
-                          <col style={{ width: '5%' }} />{/* PDF */}
-                          <col style={{ width: '7%' }} />{/* Units */}
-                          <col style={{ width: '11%' }} />{/* Total */}
-                          <col style={{ width: '11%' }} />{/* Deposits */}
-                          <col style={{ width: seasonActive ? '7%' : '11%' }} />{/* Balance Due */}
-                          {seasonActive && <col style={{ width: '7%' }} />}{/* Adj Qty */}
-                          {seasonActive && <col style={{ width: '8%' }} />}{/* Adj Amt */}
+                          {colWidths.map(c => <col key={c.k} style={{ width: c.w + '%' }} />)}
                         </colgroup>
                         <thead>
                           <tr style={{ background: '#f8f7ff' }}>
                             <th style={{ padding: '5px 14px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}`, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Brand</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Log #</th>
+                            {vc('log') && (<th style={{ padding: '5px 10px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Log #</th>)}
                             <th style={{ padding: '5px 10px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Store</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Order #</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>PDF</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Units</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Total</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Deposits</th>
-                            <th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Balance Due</th>
+                            {vc('order') && (<th style={{ padding: '5px 10px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Order #</th>)}
+                            {vc('invoice') && (<th style={{ padding: '5px 10px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Invoice #</th>)}
+                            {vc('pdf') && (<th style={{ padding: '5px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>PDF</th>)}
+                            {vc('units') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Units</th>)}
+                            {vc('total') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Total</th>)}
+                            {vc('deposits') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Deposits</th>)}
+                            {vc('duties') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Duties</th>)}
+                            {vc('shipping') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Shipping</th>)}
+                            {vc('cc') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>CC Fee</th>)}
+                            {vc('balance') && (<th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: gray, borderBottom: `1px solid ${border}` }}>Balance Due</th>)}
                             {seasonActive && <th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: '#dc2626', borderBottom: `1px solid ${border}` }}>Adj Qty</th>}
                             {seasonActive && <th style={{ padding: '5px 10px', textAlign: 'right', fontSize: 11, fontWeight: 700, color: '#dc2626', borderBottom: `1px solid ${border}` }}>Adj Amt</th>}
                           </tr>
@@ -2178,17 +2229,29 @@ export default function SeasonBookPage() {
                                   <td style={{ padding: '8px 14px', fontSize: 11, fontWeight: 700, color: purpleD, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {brand}
                                   </td>
+                                  {vc('log') && (
                                   <td style={{ padding: '8px 10px', fontSize: 11, color: gray, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     {`Log #${dropNum}`}{dropRows[0]?.drop_label ? ` · Drop ${dropRows[0].drop_label}` : ''}{dropName ? ` · ${dropName}` : ''}
                                   </td>
+                                  )}
                                   <td style={{ padding: '8px 10px', fontWeight: 800, color: purpleD, whiteSpace: 'nowrap' }}>
                                     {store}{hasCancelled && <span style={{ fontSize: 9, fontWeight: 700, color: '#dc2626', marginLeft: 4 }}>🚫</span>}
                                   </td>
+                                  {vc('order') && (
                                   <td style={{ padding: '8px 10px', textAlign: 'left' }}>
                                     {poNums.length > 0 ? poNums.map(o => (
                                       <span key={o} style={{ fontSize: 10, color: '#6b21a8', fontWeight: 700, background: '#faf5ff', border: '1px solid #d8b4fe', borderRadius: 4, padding: '1px 5px', marginRight: 3, whiteSpace: 'nowrap' }}>{o}</span>
                                     )) : <span style={{ color: gray }}>—</span>}
                                   </td>
+                                  )}
+                                  {vc('invoice') && (
+                                  <td style={{ padding: '8px 10px', textAlign: 'left' }}>
+                                    {invoiceNums.length > 0 ? invoiceNums.map(n => (
+                                      <span key={n} style={{ fontSize: 10, color: '#065f46', fontWeight: 700, background: '#ecfdf5', border: '1px solid #6ee7b7', borderRadius: 4, padding: '1px 5px', marginRight: 3 }}>{n}</span>
+                                    )) : <span style={{ color: gray }}>—</span>}
+                                  </td>
+                                  )}
+                                  {vc('pdf') && (
                                   <td style={{ padding: '8px 10px', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                                     {(allInvFiles.length === 0 && allPackingSlips.length === 0) && <span style={{ fontSize: 11, color: '#d1d5db' }}>—</span>}
                                     {allInvFiles.map((f, i) => (
@@ -2202,10 +2265,28 @@ export default function SeasonBookPage() {
                                         title={`Packing Slip: ${s.name}`}>📦</a>
                                     ))}
                                   </td>
+                                  )}
+                                  {vc('units') && (
                                   <td style={{ padding: '8px 10px', textAlign: 'right', color: '#374151' }}>{sUnits || '—'}</td>
+                                  )}
+                                  {vc('total') && (
                                   <td style={{ padding: '8px 10px', textAlign: 'right', color: '#374151' }}>{fmt$(sInit, rowCurrency)}</td>
+                                  )}
+                                  {vc('deposits') && (
                                   <td style={{ padding: '8px 10px', textAlign: 'right', color: '#166534' }}>{fmt$(sDep, rowCurrency)}</td>
+                                  )}
+                                  {vc('duties') && (
+                                  <td style={{ padding: '8px 10px', textAlign: 'right', color: '#92400e' }}>{fmt$(activeRows.reduce((s, r) => s + (r.duties ?? 0), 0) || 0, rowCurrency)}</td>
+                                  )}
+                                  {vc('shipping') && (
+                                  <td style={{ padding: '8px 10px', textAlign: 'right', color: '#1d4ed8' }}>{fmt$(activeRows.reduce((s, r) => s + (r.shipping ?? 0), 0) || 0, rowCurrency)}</td>
+                                  )}
+                                  {vc('cc') && (
+                                  <td style={{ padding: '8px 10px', textAlign: 'right', color: '#047857' }}>{fmt$(activeRows.reduce((s, r) => s + (r.cc_fee ?? 0), 0) || 0, rowCurrency)}</td>
+                                  )}
+                                  {vc('balance') && (
                                   <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: sBal > 0.001 ? '#dc2626' : '#166534' }}>{fmt$(sBal, rowCurrency)}</td>
+                                  )}
                                   {seasonActive && (() => {
                                     const adj = activeRows.map(r => moduleAdjMap.get(r.id)).find(a => a != null) ?? null
                                     return (<>
