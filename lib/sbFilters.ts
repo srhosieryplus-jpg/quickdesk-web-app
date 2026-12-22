@@ -30,6 +30,7 @@ export interface SbFilter {
 
 export interface SbView {
   filters: SbFilter[]
+  match?: 'all' | 'any'   // all = every filter must match (default), any = at least one
   columns: string[]
   sort: { field: string; dir: 'asc' | 'desc' } | null
 }
@@ -152,7 +153,10 @@ export function isViewActive(v: SbView): boolean {
 }
 
 export function applyView<T extends SbRow>(rows: T[], v: SbView): T[] {
-  let out = v.filters.length ? rows.filter(r => v.filters.every(f => matches(r, f))) : rows
+  const anyMode = v.match === 'any'
+  let out = v.filters.length
+    ? rows.filter(r => anyMode ? v.filters.some(f => matches(r, f)) : v.filters.every(f => matches(r, f)))
+    : rows
   if (v.sort) {
     const { field, dir } = v.sort
     const mul = dir === 'asc' ? 1 : -1
@@ -185,6 +189,7 @@ export function sanitizeView(raw: unknown): SbView {
   const cols = Array.isArray(v.columns) ? v.columns.filter(c => valid.has(c)) : DEFAULT_COLUMNS
   return {
     filters: Array.isArray(v.filters) ? v.filters.filter(f => f && SB_FIELDS.some(x => x.key === f.field)) : [],
+    match: v.match === 'any' ? 'any' : 'all',
     columns: cols.length ? cols : DEFAULT_COLUMNS,
     sort: v.sort && v.sort.field ? v.sort : null,
   }

@@ -48,6 +48,23 @@ export default function FilterPanel({
         <div style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
           {/* ── Filters ── */}
           <div style={{ fontSize: 11, fontWeight: 800, color: gray, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 8 }}>Show only rows where…</div>
+          {view.filters.length > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#374151' }}>Match rows that fit</span>
+              {([['all', 'ALL filters'], ['any', 'ANY filter']] as const).map(([m, label]) => {
+                const on = (view.match ?? 'all') === m
+                return (
+                  <button key={m} onClick={() => setView({ ...view, match: m })}
+                    style={{ padding: '5px 12px', borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: 'pointer', border: `1.5px solid ${on ? purple : '#e5e7eb'}`, background: on ? purple : '#fff', color: on ? '#fff' : '#9ca3af' }}>
+                    {label}
+                  </button>
+                )
+              })}
+              <span style={{ fontSize: 11, color: gray, width: '100%' }}>
+                {(view.match ?? 'all') === 'any' ? 'Shows a row if it matches at least one filter.' : 'Shows a row only if it matches every filter.'}
+              </span>
+            </div>
+          )}
           {view.filters.length === 0 && <div style={{ fontSize: 12, color: gray, marginBottom: 8 }}>No filters — showing every row. Add one below.</div>}
           {view.filters.map((f, i) => {
             const kind = fieldKind(f.field)
@@ -134,7 +151,7 @@ export default function FilterPanel({
         </div>
 
         <div style={{ display: 'flex', gap: 8, padding: '12px 16px', borderTop: `1px solid ${border}`, flexWrap: 'wrap' }}>
-          <button onClick={() => setView({ filters: [], columns: DEFAULT_COLUMNS, sort: null })}
+          <button onClick={() => setView({ filters: [], match: 'all', columns: DEFAULT_COLUMNS, sort: null })}
             style={{ background: '#f3f4f6', color: '#374151', border: 'none', borderRadius: 8, padding: '9px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Reset to all</button>
           <button onClick={onSaveDefault} disabled={saving}
             style={{ marginLeft: 'auto', background: '#fff', color: purpleD, border: `1.5px solid ${purple}`, borderRadius: 8, padding: '9px 12px', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
