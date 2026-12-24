@@ -104,6 +104,8 @@ export default function TagsPage() {
   const [overflow, setOverflow] = useState(false)
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null)
   const [previewW, setPreviewW] = useState(340)
+  const [winH, setWinH] = useState(800)
+  const [viewRot, setViewRot] = useState<Rotation>(0)   // view-only: turns the preview, never the print
   const previewWrap = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
 
@@ -209,13 +211,16 @@ export default function TagsPage() {
 
   // preview scale
   useEffect(() => {
-    function measure() { if (previewWrap.current) setPreviewW(previewWrap.current.clientWidth) }
+    function measure() { if (previewWrap.current) setPreviewW(previewWrap.current.clientWidth); setWinH(window.innerHeight) }
     measure(); window.addEventListener('resize', measure); return () => window.removeEventListener('resize', measure)
   }, [])
 
   const box = useMemo(() => labelBoxStyle(cfg), [cfg])
   const labelPxW = box.outerW * 96, labelPxH = box.outerH * 96
-  const autoZoom = Math.min(3, Math.max(0.2, (previewW - 24) / labelPxW), 320 / labelPxH)
+  const viewSwap = viewRot === 90 || viewRot === 270
+  const dispW = viewSwap ? labelPxH : labelPxW, dispH = viewSwap ? labelPxW : labelPxH
+  const maxPreviewH = previewW < 560 ? 340 : Math.max(340, winH * 0.62)
+  const autoZoom = Math.min(5, Math.max(0.2, Math.min((previewW - 24) / dispW, maxPreviewH / dispH)))
   const z = zoom || autoZoom
 
   // inner box un-rotated dimensions for the off-screen measurer
@@ -269,14 +274,53 @@ export default function TagsPage() {
       </div>
 
       <style>{`
-        .tg-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; max-width: 1100px; margin: 0 auto; padding: 14px; align-items: start; }
+        .tg-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; max-width: 1400px; margin: 0 auto; padding: 14px; align-items: start; }
         .tg-preview { position: sticky; top: 64px; }
         @media (max-width: 800px) { .tg-layout { grid-template-columns: 1fr; padding: 10px; } .tg-preview { position: static; order: -1; } }
         .tg-layout select, .tg-layout input, .tg-layout textarea { width: auto; }
       `}</style>
 
       <div className="tg-layout">
-        {/* ── Left: controls ── */}
+        {/* ── Left: live preview (bigger) ── */}
+        <div className="tg-preview">
+          <div style={card}>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8, gap: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 900, color: amberD }}>👀 Preview</span>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>{cfg.width} × {cfg.height} {cfg.unit}{cfg.rotation ? ` · rotated ${cfg.rotation}°` : ''}</span>
+              <span style={{ marginLeft: 'auto', fontSize: 11, color: '#6b7280' }}>{trimmed ? `${Math.round(fitPt * 10) / 10} pt` : ''}</span>
+            </div>
+            <div ref={previewWrap} style={{ background: '#e5e7eb', borderRadius: 10, padding: 12, display: 'flex', justifyContent: 'center', overflow: 'auto' }}>
+              <div style={{ position: 'relative', width: dispW * z, height: dispH * z, flexShrink: 0 }}>
+                <div style={{ position: 'absolute', left: (dispW * z - labelPxW * z) / 2, top: (dispH * z - labelPxH * z) / 2, width: labelPxW * z, height: labelPxH * z, transform: `rotate(${viewRot}deg)`, boxShadow: '0 2px 10px rgba(0,0,0,0.25)' }}>
+                  <div style={{ position: 'relative', width: `${box.outerW}in`, height: `${box.outerH}in`, background: '#fff', overflow: 'hidden', transform: `scale(${z})`, transformOrigin: 'top left', outline: overflow ? '3px solid #dc2626' : 'none', borderRadius: 4 }}>
+                    <div style={box.inner}>
+                      <div style={textStyle(cfg, fitPt)}>{trimmed || <span style={{ color: '#cbd5e1', fontWeight: 400 }}>Your text shows here</span>}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {overflow && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 800, color: '#dc2626' }}>⚠️ Text doesn&apos;t fit — it would be cut off. Turn on Auto-fit or lower the size.</div>}
+            <div style={{ display: 'flex', gap: 6, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 700 }}>Zoom</span>
+              <button onClick={() => setZoom(0)} style={chip(zoom === 0)}>Fit</button>
+              {[1, 1.5, 2].map(x => <button key={x} onClick={() => setZoom(x)} style={chip(zoom === x)}>{x}×</button>)}
+            </div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 700 }}>View only</span>
+              <button onClick={() => setViewRot(((viewRot + 90) % 360) as Rotation)} style={chip(viewRot !== 0)}>🔄 Turn preview</button>
+              {(cfg.rotation === 90 || cfg.rotation === 270) && <button onClick={() => setViewRot(((360 - cfg.rotation) % 360) as Rotation)} style={chip(viewRot === (360 - cfg.rotation) % 360)}>👓 Read upright</button>}
+              {viewRot !== 0 && <button onClick={() => setViewRot(0)} style={chip(false)}>Reset</button>}
+            </div>
+            {viewRot !== 0 && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>Only the preview is turned — the printed tag isn&apos;t affected.</div>}
+          </div>
+
+          <div style={{ ...card, fontSize: 12, color: '#6b7280', lineHeight: 1.5 }}>
+            <b style={{ color: amberD }}>Printing tips</b>
+            <div>In the print window pick your label printer, set paper size to match the label, margins to <b>None</b>, and scale to <b>100%</b>. The preview is shown at true proportions of the label.</div>
+          </div>
+        </div>
+        {/* ── Right: controls ── */}
         <div>
           {setupMissing && (
             <div style={{ background: '#fef3c7', border: '1.5px solid #fcd34d', borderRadius: 12, padding: 12, marginBottom: 12, fontSize: 12, color: '#78350f' }}>
@@ -297,6 +341,15 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
             <label style={lab}>What should the tag say?</label>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={5} placeholder={'Type here — each line prints on its own line'}
               style={{ ...ctl, width: '100%', fontSize: 16, resize: 'vertical', fontFamily: 'inherit' }} />
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ ...lab, marginBottom: 0 }}>Text size</label>
+              <button onClick={() => set('fontSize', Math.max(4, Math.round((cfg.fontSize - 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
+              <input type="number" min={4} max={200} value={cfg.fontSize} onChange={e => set('fontSize', parseFloat(e.target.value) || 12)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
+              <button onClick={() => set('fontSize', Math.min(200, Math.round((cfg.fontSize + 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>pt</span>
+              <button onClick={() => set('autoFit', !cfg.autoFit)} style={chip(cfg.autoFit)}>{cfg.autoFit ? '✓ ' : ''}Auto-fit</button>
+            </div>
+            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{cfg.autoFit ? 'Auto-fit shrinks the text to fit — this is the biggest it will go.' : 'Fixed size — the preview turns red if it won\'t fit.'}</div>
             <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
               <label style={{ ...lab, marginBottom: 0 }}>Copies</label>
               <input type="number" min={1} max={500} value={copies} onChange={e => setCopies(Math.max(1, parseInt(e.target.value) || 1))} style={{ ...ctl, width: 80 }} />
@@ -392,36 +445,6 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
           </>)}
         </div>
 
-        {/* ── Right: live preview ── */}
-        <div className="tg-preview">
-          <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8, gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 900, color: amberD }}>👀 Preview</span>
-              <span style={{ fontSize: 11, color: '#9ca3af' }}>{cfg.width} × {cfg.height} {cfg.unit}{cfg.rotation ? ` · rotated ${cfg.rotation}°` : ''}</span>
-              <span style={{ marginLeft: 'auto', fontSize: 11, color: '#6b7280' }}>{trimmed ? `${Math.round(fitPt * 10) / 10} pt` : ''}</span>
-            </div>
-            <div ref={previewWrap} style={{ background: '#e5e7eb', borderRadius: 10, padding: 12, display: 'flex', justifyContent: 'center', overflow: 'auto' }}>
-              <div style={{ width: labelPxW * z, height: labelPxH * z, flexShrink: 0, boxShadow: '0 2px 10px rgba(0,0,0,0.25)' }}>
-                <div style={{ position: 'relative', width: `${box.outerW}in`, height: `${box.outerH}in`, background: '#fff', overflow: 'hidden', transform: `scale(${z})`, transformOrigin: 'top left', outline: overflow ? '3px solid #dc2626' : 'none', borderRadius: 4 }}>
-                  <div style={box.inner}>
-                    <div style={textStyle(cfg, fitPt)}>{trimmed || <span style={{ color: '#cbd5e1', fontWeight: 400 }}>Your text shows here</span>}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {overflow && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 800, color: '#dc2626' }}>⚠️ Text doesn&apos;t fit — it would be cut off. Turn on Auto-fit or lower the size.</div>}
-            <div style={{ display: 'flex', gap: 6, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 700 }}>Zoom</span>
-              <button onClick={() => setZoom(0)} style={chip(zoom === 0)}>Fit</button>
-              {[1, 1.5, 2].map(x => <button key={x} onClick={() => setZoom(x)} style={chip(zoom === x)}>{x}×</button>)}
-            </div>
-          </div>
-
-          <div style={{ ...card, fontSize: 12, color: '#6b7280', lineHeight: 1.5 }}>
-            <b style={{ color: amberD }}>Printing tips</b>
-            <div>In the print window pick your label printer, set paper size to match the label, margins to <b>None</b>, and scale to <b>100%</b>. The preview is shown at true proportions of the label.</div>
-          </div>
-        </div>
       </div>
 
       {/* hidden measurer used by auto-fit */}
