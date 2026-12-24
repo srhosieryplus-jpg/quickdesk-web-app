@@ -30,7 +30,7 @@ interface Printer { id: string; name: string; config: PrinterConfig; local?: boo
 
 const DEFAULT_CONFIG: PrinterConfig = {
   width: 2.25, height: 1.25, unit: 'in', rotation: 0, fontFamily: 'Arial, Helvetica, sans-serif',
-  fontSize: 24, autoFit: true, bold: true, align: 'center', valign: 'middle', margin: 0.08, lineHeight: 1.15,
+  fontSize: 24, autoFit: true, bold: true, align: 'center', valign: 'middle', margin: 0.12, lineHeight: 1.15,
 }
 
 const PRESETS: { label: string; w: number; h: number; unit: Unit }[] = [
@@ -80,7 +80,7 @@ function textStyle(c: PrinterConfig, pt: number): React.CSSProperties {
     display: 'flex', flexDirection: 'column',
     justifyContent: c.valign === 'top' ? 'flex-start' : c.valign === 'bottom' ? 'flex-end' : 'center',
     textAlign: c.align, fontFamily: c.fontFamily, fontWeight: c.bold ? 800 : 400,
-    fontSize: `${pt}pt`, lineHeight: c.lineHeight, color: '#000', wordBreak: 'break-word', whiteSpace: 'pre-wrap',
+    fontSize: `${pt}pt`, lineHeight: c.lineHeight, color: '#000', wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', minWidth: 0,
   }
 }
 
@@ -110,6 +110,7 @@ export default function TagsPage() {
   const measureRef = useRef<HTMLDivElement>(null)
   const editRef = useRef<HTMLDivElement>(null)
 
+  const marginStep = cfg.unit === 'mm' ? 0.5 : 0.01
   const flash = (msg: string, err = false) => { setToast({ msg, err }); setTimeout(() => setToast(null), 3000) }
   const set = <K extends keyof PrinterConfig>(k: K, v: PrinterConfig[K]) => setCfg(prev => ({ ...prev, [k]: v }))
 
@@ -249,7 +250,7 @@ export default function TagsPage() {
     const ts = textStyle(cfg, fitPt)
     const textCss = `box-sizing:border-box;width:100%;height:100%;padding:${toIn(cfg.margin, cfg.unit)}in;overflow:hidden;display:flex;flex-direction:column;` +
       `justify-content:${ts.justifyContent};text-align:${cfg.align};font-family:${cfg.fontFamily.replace(/"/g, "'")};font-weight:${cfg.bold ? 800 : 400};` +
-      `font-size:${fitPt}pt;line-height:${cfg.lineHeight};color:#000;word-break:break-word;white-space:pre-wrap;`
+      `font-size:${fitPt}pt;line-height:${cfg.lineHeight};color:#000;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;`
     const one = `<div class="tag"><div style="${innerCss}"><div style="${textCss}">${esc(trimmed)}</div></div></div>`
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Tags</title><style>
       @page { size: ${b.outerW}in ${b.outerH}in; margin: 0 }
@@ -330,32 +331,6 @@ export default function TagsPage() {
             {viewRot !== 0 && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>Only the preview is turned — the printed tag isn&apos;t affected.</div>}
           </div>
 
-          <div style={card}>
-            <label style={lab}>What should the tag say? <span style={{ fontWeight: 600, color: '#9ca3af' }}>(or just type on the preview)</span></label>
-            <textarea value={text} onChange={e => setText(e.target.value)} rows={5} placeholder={'Type here — each line prints on its own line'}
-              style={{ ...ctl, width: '100%', fontSize: 16, resize: 'vertical', fontFamily: 'inherit' }} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <label style={{ ...lab, marginBottom: 0 }}>Text size</label>
-              <button onClick={() => set('fontSize', Math.max(4, Math.round((cfg.fontSize - 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
-              <input type="number" min={4} max={200} value={cfg.fontSize} onChange={e => set('fontSize', parseFloat(e.target.value) || 12)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
-              <button onClick={() => set('fontSize', Math.min(200, Math.round((cfg.fontSize + 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
-              <span style={{ fontSize: 11, color: '#9ca3af' }}>pt</span>
-              <button onClick={() => set('autoFit', !cfg.autoFit)} style={chip(cfg.autoFit)}>{cfg.autoFit ? '✓ ' : ''}Auto-fit</button>
-            </div>
-            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{cfg.autoFit ? 'Auto-fit shrinks the text to fit — this is the biggest it will go.' : 'Fixed size — the preview turns red if it won\'t fit.'}</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <label style={{ ...lab, marginBottom: 0 }}>Line spacing</label>
-              <button onClick={() => set('lineHeight', Math.max(0.7, Math.round((cfg.lineHeight - 0.05) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
-              <input type="number" step="0.05" min={0.7} max={3} value={cfg.lineHeight} onChange={e => set('lineHeight', parseFloat(e.target.value) || 1.1)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
-              <button onClick={() => set('lineHeight', Math.min(3, Math.round((cfg.lineHeight + 0.05) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
-              <span style={{ fontSize: 11, color: '#9ca3af' }}>tighter ↔ looser</span>
-            </div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
-              <label style={{ ...lab, marginBottom: 0 }}>Copies</label>
-              <input type="number" min={1} max={500} value={copies} onChange={e => setCopies(Math.max(1, parseInt(e.target.value) || 1))} style={{ ...ctl, width: 80 }} />
-            </div>
-          </div>
-
           <div style={{ ...card, fontSize: 12, color: '#6b7280', lineHeight: 1.5 }}>
             <b style={{ color: amberD }}>Printing tips</b>
             <div>In the print window pick your label printer, set paper size to match the label, margins to <b>None</b>, and scale to <b>100%</b>. The preview is shown at true proportions of the label.</div>
@@ -389,6 +364,56 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
           </div>
 
           <div style={card}>
+            <label style={lab}>✏️ Text</label>
+            <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10 }}>Type straight onto the label in the preview.</div>
+
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ ...lab, marginBottom: 0, minWidth: 74 }}>Size</label>
+              <button onClick={() => set('fontSize', Math.max(4, Math.round((cfg.fontSize - 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
+              <input type="number" min={4} max={200} value={cfg.fontSize} onChange={e => set('fontSize', parseFloat(e.target.value) || 12)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
+              <button onClick={() => set('fontSize', Math.min(200, Math.round((cfg.fontSize + 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>pt</span>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '10px 0 2px' }}>
+              <button onClick={() => set('autoFit', !cfg.autoFit)} style={chip(cfg.autoFit)}>{cfg.autoFit ? '✓ ' : ''}Auto-fit</button>
+              <button onClick={() => set('bold', !cfg.bold)} style={chip(cfg.bold)}>{cfg.bold ? '✓ ' : ''}Bold</button>
+            </div>
+            <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10 }}>{cfg.autoFit ? 'Auto-fit shrinks the text to fit — Size is the biggest it will go.' : 'Fixed size — the preview turns red if it won\'t fit.'}</div>
+
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
+              <label style={{ ...lab, marginBottom: 0, minWidth: 74 }}>Line spacing</label>
+              <button onClick={() => set('lineHeight', Math.max(0.7, Math.round((cfg.lineHeight - 0.05) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
+              <input type="number" step="0.05" min={0.7} max={3} value={cfg.lineHeight} onChange={e => set('lineHeight', parseFloat(e.target.value) || 1.1)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
+              <button onClick={() => set('lineHeight', Math.min(3, Math.round((cfg.lineHeight + 0.05) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
+              <label style={{ ...lab, marginBottom: 0, minWidth: 74 }}>Margin</label>
+              <button onClick={() => set('margin', Math.max(0, Math.round((cfg.margin - marginStep) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
+              <input type="number" step={marginStep} min={0} value={cfg.margin} onChange={e => set('margin', parseFloat(e.target.value) || 0)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
+              <button onClick={() => set('margin', Math.round((cfg.margin + marginStep) * 100) / 100)} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>{cfg.unit} — space around the text</span>
+            </div>
+
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 10 }}>
+              <div><label style={lab}>Across</label>
+                <div style={{ display: 'flex', gap: 5 }}>{(['left', 'center', 'right'] as Align[]).map(a => <button key={a} onClick={() => set('align', a)} style={chip(cfg.align === a)}>{a}</button>)}</div></div>
+              <div><label style={lab}>Up / down</label>
+                <div style={{ display: 'flex', gap: 5 }}>{(['top', 'middle', 'bottom'] as VAlign[]).map(a => <button key={a} onClick={() => set('valign', a)} style={chip(cfg.valign === a)}>{a}</button>)}</div></div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ ...lab, marginBottom: 0, minWidth: 74 }}>Font</label>
+              <select value={cfg.fontFamily} onChange={e => set('fontFamily', e.target.value)} style={{ ...ctl, flex: 1, width: 'auto', minWidth: 140 }}>{FONTS.map(f => <option key={f.label} value={f.css}>{f.label}</option>)}</select>
+            </div>
+            <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
+              <label style={{ ...lab, marginBottom: 0, minWidth: 74 }}>Copies</label>
+              <input type="number" min={1} max={500} value={copies} onChange={e => setCopies(Math.max(1, parseInt(e.target.value) || 1))} style={{ ...ctl, width: 80 }} />
+            </div>
+            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>These change this print. To keep them for a printer, open ⚙️ Edit this printer and save.</div>
+          </div>
+
+          <div style={card}>
             <label style={lab}>🖨 Printing on</label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
               {printers.length === 0 && <span style={{ fontSize: 12, color: '#9ca3af' }}>No printer saved yet — finish the setup below.</span>}
@@ -414,7 +439,7 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
             </div>
             <label style={lab}>Name this printer</label>
             <input value={nameInput} onChange={e => setNameInput(e.target.value)} placeholder="e.g. Zebra back room 2×1" style={{ ...ctl, marginBottom: 8 }} />
-            <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10 }}>Set the label size and text style below, then save. After that this section tucks away.</div>
+            <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10 }}>Pick the label size below, then save. After that this section tucks away.</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {activeId && <button onClick={() => savePrinter(false)} style={{ background: amber, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 900, cursor: 'pointer' }}>Save changes</button>}
               <button onClick={() => savePrinter(true)} style={activeId ? { background: '#fdecc8', color: amberD, border: `1.5px solid ${amber}`, borderRadius: 8, padding: '8px 12px', fontWeight: 800, cursor: 'pointer' } : { background: amber, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 900, cursor: 'pointer' }}>{activeId ? 'Save as new printer' : 'Save printer'}</button>
@@ -425,7 +450,7 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
           <div style={card}>
             <label style={lab}>Label size</label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-              {PRESETS.map(p => <button key={p.label} onClick={() => setCfg(c => ({ ...c, width: p.w, height: p.h, unit: p.unit, margin: p.unit === 'mm' ? 2 : 0.08 }))} style={chip(cfg.width === p.w && cfg.height === p.h && cfg.unit === p.unit)}>{p.label}</button>)}
+              {PRESETS.map(p => <button key={p.label} onClick={() => setCfg(c => ({ ...c, width: p.w, height: p.h, unit: p.unit, margin: p.unit === 'mm' ? 3 : 0.12 }))} style={chip(cfg.width === p.w && cfg.height === p.h && cfg.unit === p.unit)}>{p.label}</button>)}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 90px', gap: 8 }}>
               <div><label style={lab}>Width</label><input type="number" step="0.05" value={cfg.width} onChange={e => set('width', parseFloat(e.target.value) || 0.5)} style={ctl} /></div>
@@ -441,29 +466,6 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
             </div>
           </div>
 
-          <div style={card}>
-            <label style={lab}>Text style</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
-              <div><label style={lab}>Font</label>
-                <select value={cfg.fontFamily} onChange={e => set('fontFamily', e.target.value)} style={ctl}>{FONTS.map(f => <option key={f.label} value={f.css}>{f.label}</option>)}</select></div>
-              <div><label style={lab}>{cfg.autoFit ? 'Biggest size (pt)' : 'Size (pt)'}</label>
-                <input type="number" min={4} max={200} value={cfg.fontSize} onChange={e => set('fontSize', parseFloat(e.target.value) || 12)} style={ctl} /></div>
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-              <button onClick={() => set('autoFit', !cfg.autoFit)} style={chip(cfg.autoFit)}>{cfg.autoFit ? '✓ ' : ''}Auto-fit to label</button>
-              <button onClick={() => set('bold', !cfg.bold)} style={chip(cfg.bold)}>{cfg.bold ? '✓ ' : ''}Bold</button>
-            </div>
-            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-              <div><label style={lab}>Across</label>
-                <div style={{ display: 'flex', gap: 5 }}>{(['left', 'center', 'right'] as Align[]).map(a => <button key={a} onClick={() => set('align', a)} style={chip(cfg.align === a)}>{a}</button>)}</div></div>
-              <div><label style={lab}>Up / down</label>
-                <div style={{ display: 'flex', gap: 5 }}>{(['top', 'middle', 'bottom'] as VAlign[]).map(a => <button key={a} onClick={() => set('valign', a)} style={chip(cfg.valign === a)}>{a}</button>)}</div></div>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
-              <div><label style={lab}>Margin ({cfg.unit})</label><input type="number" step="0.01" min={0} value={cfg.margin} onChange={e => set('margin', parseFloat(e.target.value) || 0)} style={ctl} /></div>
-              <div><label style={lab}>Line spacing</label><input type="number" step="0.05" min={0.8} max={2} value={cfg.lineHeight} onChange={e => set('lineHeight', parseFloat(e.target.value) || 1.1)} style={ctl} /></div>
-            </div>
-          </div>
           </>)}
         </div>
 
