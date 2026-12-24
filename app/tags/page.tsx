@@ -108,6 +108,7 @@ export default function TagsPage() {
   const [viewRot, setViewRot] = useState<Rotation>(0)   // view-only: turns the preview, never the print
   const previewWrap = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
+  const editRef = useRef<HTMLDivElement>(null)
 
   const flash = (msg: string, err = false) => { setToast({ msg, err }); setTimeout(() => setToast(null), 3000) }
   const set = <K extends keyof PrinterConfig>(k: K, v: PrinterConfig[K]) => setCfg(prev => ({ ...prev, [k]: v }))
@@ -142,7 +143,7 @@ export default function TagsPage() {
   }
 
   function selectPrinter(p: Printer, u: User | null = user) {
-    setActiveId(p.id); setCfg({ ...DEFAULT_CONFIG, ...p.config }); setNameInput(p.name)
+    setActiveId(p.id); setCfg({ ...DEFAULT_CONFIG, ...p.config, rotation: p.config.rotation === 180 ? 0 : p.config.rotation }); setNameInput(p.name)
     if (u) try { localStorage.setItem(`${LS_KEY}_last_${u.userid}`, p.id) } catch {}
   }
 
@@ -208,6 +209,15 @@ export default function TagsPage() {
     const inner = el.firstElementChild as HTMLElement
     setOverflow(!!trimmed && (inner.scrollHeight > inner.clientHeight + 1 || inner.scrollWidth > inner.clientWidth + 1))
   }, [trimmed, cfg])
+
+  // When the print direction changes, turn the preview so the text reads upright (view only)
+  useEffect(() => { setViewRot(((360 - cfg.rotation) % 360) as Rotation) }, [cfg.rotation])
+
+  // keep the on-preview editor in sync when the text is changed from elsewhere (e.g. cleared)
+  useEffect(() => {
+    const el = editRef.current
+    if (el && el.innerText.replace(/\n$/, '') !== text) el.innerText = text
+  }, [text])
 
   // preview scale
   useEffect(() => {
@@ -278,6 +288,7 @@ export default function TagsPage() {
         .tg-preview { position: sticky; top: 64px; }
         @media (max-width: 800px) { .tg-layout { grid-template-columns: 1fr; padding: 10px; } .tg-preview { position: static; order: -1; } }
         .tg-layout select, .tg-layout input, .tg-layout textarea { width: auto; }
+        .tg-edit:empty::before { content: attr(data-ph); color: #cbd5e1; font-weight: 400; }
       `}</style>
 
       <div className="tg-layout">
@@ -294,7 +305,11 @@ export default function TagsPage() {
                 <div style={{ position: 'absolute', left: (dispW * z - labelPxW * z) / 2, top: (dispH * z - labelPxH * z) / 2, width: labelPxW * z, height: labelPxH * z, transform: `rotate(${viewRot}deg)`, boxShadow: '0 2px 10px rgba(0,0,0,0.25)' }}>
                   <div style={{ position: 'relative', width: `${box.outerW}in`, height: `${box.outerH}in`, background: '#fff', overflow: 'hidden', transform: `scale(${z})`, transformOrigin: 'top left', outline: overflow ? '3px solid #dc2626' : 'none', borderRadius: 4 }}>
                     <div style={box.inner}>
-                      <div style={textStyle(cfg, fitPt)}>{trimmed || <span style={{ color: '#cbd5e1', fontWeight: 400 }}>Your text shows here</span>}</div>
+                      <div style={{ ...textStyle(cfg, fitPt), cursor: 'text' }} onClick={() => editRef.current?.focus()}>
+                        <div ref={editRef} className="tg-edit" contentEditable suppressContentEditableWarning spellCheck={false} data-ph="Type your tag here"
+                          onInput={e => { const t = (e.currentTarget as HTMLDivElement).innerText; setText(t === '\n' ? '' : t.replace(/\n$/, '')) }}
+                          style={{ outline: 'none', width: '100%', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }} />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -313,6 +328,32 @@ export default function TagsPage() {
               {viewRot !== 0 && <button onClick={() => setViewRot(0)} style={chip(false)}>Reset</button>}
             </div>
             {viewRot !== 0 && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>Only the preview is turned — the printed tag isn&apos;t affected.</div>}
+          </div>
+
+          <div style={card}>
+            <label style={lab}>What should the tag say? <span style={{ fontWeight: 600, color: '#9ca3af' }}>(or just type on the preview)</span></label>
+            <textarea value={text} onChange={e => setText(e.target.value)} rows={5} placeholder={'Type here — each line prints on its own line'}
+              style={{ ...ctl, width: '100%', fontSize: 16, resize: 'vertical', fontFamily: 'inherit' }} />
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ ...lab, marginBottom: 0 }}>Text size</label>
+              <button onClick={() => set('fontSize', Math.max(4, Math.round((cfg.fontSize - 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
+              <input type="number" min={4} max={200} value={cfg.fontSize} onChange={e => set('fontSize', parseFloat(e.target.value) || 12)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
+              <button onClick={() => set('fontSize', Math.min(200, Math.round((cfg.fontSize + 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>pt</span>
+              <button onClick={() => set('autoFit', !cfg.autoFit)} style={chip(cfg.autoFit)}>{cfg.autoFit ? '✓ ' : ''}Auto-fit</button>
+            </div>
+            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{cfg.autoFit ? 'Auto-fit shrinks the text to fit — this is the biggest it will go.' : 'Fixed size — the preview turns red if it won\'t fit.'}</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ ...lab, marginBottom: 0 }}>Line spacing</label>
+              <button onClick={() => set('lineHeight', Math.max(0.7, Math.round((cfg.lineHeight - 0.05) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
+              <input type="number" step="0.05" min={0.7} max={3} value={cfg.lineHeight} onChange={e => set('lineHeight', parseFloat(e.target.value) || 1.1)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
+              <button onClick={() => set('lineHeight', Math.min(3, Math.round((cfg.lineHeight + 0.05) * 100) / 100))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>tighter ↔ looser</span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
+              <label style={{ ...lab, marginBottom: 0 }}>Copies</label>
+              <input type="number" min={1} max={500} value={copies} onChange={e => setCopies(Math.max(1, parseInt(e.target.value) || 1))} style={{ ...ctl, width: 80 }} />
+            </div>
           </div>
 
           <div style={{ ...card, fontSize: 12, color: '#6b7280', lineHeight: 1.5 }}>
@@ -338,28 +379,9 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
           )}
 
           <div style={card}>
-            <label style={lab}>What should the tag say?</label>
-            <textarea value={text} onChange={e => setText(e.target.value)} rows={5} placeholder={'Type here — each line prints on its own line'}
-              style={{ ...ctl, width: '100%', fontSize: 16, resize: 'vertical', fontFamily: 'inherit' }} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <label style={{ ...lab, marginBottom: 0 }}>Text size</label>
-              <button onClick={() => set('fontSize', Math.max(4, Math.round((cfg.fontSize - 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>−</button>
-              <input type="number" min={4} max={200} value={cfg.fontSize} onChange={e => set('fontSize', parseFloat(e.target.value) || 12)} style={{ ...ctl, width: 66, textAlign: 'center' }} />
-              <button onClick={() => set('fontSize', Math.min(200, Math.round((cfg.fontSize + 1) * 10) / 10))} style={{ ...chip(false), padding: '4px 13px', fontSize: 16 }}>+</button>
-              <span style={{ fontSize: 11, color: '#9ca3af' }}>pt</span>
-              <button onClick={() => set('autoFit', !cfg.autoFit)} style={chip(cfg.autoFit)}>{cfg.autoFit ? '✓ ' : ''}Auto-fit</button>
-            </div>
-            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{cfg.autoFit ? 'Auto-fit shrinks the text to fit — this is the biggest it will go.' : 'Fixed size — the preview turns red if it won\'t fit.'}</div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'center' }}>
-              <label style={{ ...lab, marginBottom: 0 }}>Copies</label>
-              <input type="number" min={1} max={500} value={copies} onChange={e => setCopies(Math.max(1, parseInt(e.target.value) || 1))} style={{ ...ctl, width: 80 }} />
-            </div>
-          </div>
-
-          <div style={card}>
             <label style={lab}>↻ Print direction — flip the text sideways</label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {([[0, 'Normal'], [90, 'Sideways ↻'], [270, 'Sideways ↺'], [180, 'Upside down']] as [Rotation, string][]).map(([r, l]) => (
+              {([[0, 'Normal'], [90, 'Sideways ↻'], [270, 'Sideways ↺']] as [Rotation, string][]).map(([r, l]) => (
                 <button key={r} onClick={() => set('rotation', r)} style={chip(cfg.rotation === r)}>{l}</button>
               ))}
             </div>
