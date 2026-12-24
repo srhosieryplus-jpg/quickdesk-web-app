@@ -98,6 +98,7 @@ export default function TagsPage() {
   const [activeId, setActiveId] = useState<string>('')
   const [nameInput, setNameInput] = useState('')
   const [setupMissing, setSetupMissing] = useState(false)
+  const [showSetup, setShowSetup] = useState(false)   // printer setup stays hidden once a printer exists
   const [zoom, setZoom] = useState(0)            // 0 = fit to screen
   const [fitPt, setFitPt] = useState(DEFAULT_CONFIG.fontSize)
   const [overflow, setOverflow] = useState(false)
@@ -135,6 +136,7 @@ export default function TagsPage() {
     const last = localStorage.getItem(`${LS_KEY}_last_${u.userid}`)
     const pick = list.find(p => p.id === last) ?? list[0]
     if (pick) selectPrinter(pick, u)
+    setShowSetup(list.length === 0)
   }
 
   function selectPrinter(p: Printer, u: User | null = user) {
@@ -150,11 +152,11 @@ export default function TagsPage() {
     if (!asNew && existing) {
       if (existing.local) {
         const next = printers.map(p => p.id === existing.id ? { ...p, name, config: cfg } : p)
-        setPrinters(next); writeLocal(user.userid, next); flash('✅ Printer updated (this device)')
+        setPrinters(next); writeLocal(user.userid, next); flash('✅ Printer updated (this device)'); setShowSetup(false)
       } else {
         const { error } = await supabase.from('tag_printers').update({ name, config: cfg }).eq('id', existing.id)
         if (error) { flash('❌ ' + error.message, true); return }
-        setPrinters(prev => prev.map(p => p.id === existing.id ? { ...p, name, config: cfg } : p)); flash('✅ Printer updated')
+        setPrinters(prev => prev.map(p => p.id === existing.id ? { ...p, name, config: cfg } : p)); flash('✅ Printer updated'); setShowSetup(false)
       }
       return
     }
@@ -164,11 +166,11 @@ export default function TagsPage() {
       const local: Printer = { id: 'local_' + Date.now(), name, config: cfg, local: true }
       const next = [...printers, local]
       setPrinters(next); writeLocal(user.userid, next); setActiveId(local.id)
-      setSetupMissing(true); flash('💾 Saved on this device only — run the setup SQL to sync it to your account')
+      setSetupMissing(true); setShowSetup(false); flash('💾 Saved on this device only — run the setup SQL to sync it to your account')
       return
     }
     const created: Printer = { id: data.id, name, config: cfg }
-    setPrinters(prev => [...prev, created]); setActiveId(created.id); flash('✅ Printer saved')
+    setPrinters(prev => [...prev, created]); setActiveId(created.id); setShowSetup(false); flash('✅ Printer saved')
     try { localStorage.setItem(`${LS_KEY}_last_${user.userid}`, created.id) } catch {}
   }
 
@@ -182,6 +184,7 @@ export default function TagsPage() {
     }
     const next = printers.filter(x => x.id !== p.id)
     setPrinters(next); writeLocal(user.userid, next); setActiveId(''); setNameInput(''); flash('🗑 Deleted')
+    if (next.length === 0) setShowSetup(true)
   }
 
   // ── Auto-fit: shrink text until it fits the label ──────────────────────────
@@ -301,20 +304,47 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
           </div>
 
           <div style={card}>
-            <label style={lab}>🖨 My printers</label>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-              {printers.length === 0 && <span style={{ fontSize: 12, color: '#9ca3af' }}>None saved yet — set the label size below, name it, and save.</span>}
-              {printers.map(p => (
-                <button key={p.id} onClick={() => selectPrinter(p)} style={chip(p.id === activeId)}>{p.name}{p.local ? ' 💾' : ''}</button>
+            <label style={lab}>↻ Print direction — flip the text sideways</label>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {([[0, 'Normal'], [90, 'Sideways ↻'], [270, 'Sideways ↺'], [180, 'Upside down']] as [Rotation, string][]).map(([r, l]) => (
+                <button key={r} onClick={() => set('rotation', r)} style={chip(cfg.rotation === r)}>{l}</button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <input value={nameInput} onChange={e => setNameInput(e.target.value)} placeholder="Printer name (e.g. Zebra back room 2×1)" style={{ ...ctl, flex: '1 1 180px', width: 'auto' }} />
-              {activeId && <button onClick={() => savePrinter(false)} style={{ background: amber, color: '#fff', border: 'none', borderRadius: 8, padding: '7px 12px', fontWeight: 800, cursor: 'pointer' }}>Update</button>}
-              <button onClick={() => savePrinter(true)} style={{ background: '#fdecc8', color: amberD, border: `1.5px solid ${amber}`, borderRadius: 8, padding: '7px 12px', fontWeight: 800, cursor: 'pointer' }}>Save as new</button>
-              {activeId && <button onClick={deletePrinter} style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 8, padding: '7px 10px', fontWeight: 800, cursor: 'pointer' }}>🗑</button>}
+            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>Changes just this print. To make a printer always print sideways, open ⚙️ Setup and tap Update.</div>
+          </div>
+
+          <div style={card}>
+            <label style={lab}>🖨 Printing on</label>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+              {printers.length === 0 && <span style={{ fontSize: 12, color: '#9ca3af' }}>No printer saved yet — finish the setup below.</span>}
+              {printers.map(p => (
+                <button key={p.id} onClick={() => { selectPrinter(p); setShowSetup(false) }} style={chip(p.id === activeId)}>{p.name}{p.local ? ' 💾' : ''}</button>
+              ))}
             </div>
-            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>A printer saves its label size, orientation and text style. Only you see your printers.</div>
+            {!showSetup && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {activeId && <button onClick={() => setShowSetup(true)} style={{ background: '#fff', color: amberD, border: `1.5px solid ${border}`, borderRadius: 8, padding: '6px 11px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>⚙️ Edit this printer</button>}
+                <button onClick={() => { setActiveId(''); setNameInput(''); setCfg(DEFAULT_CONFIG); setShowSetup(true) }}
+                  style={{ background: '#fdecc8', color: amberD, border: `1.5px dashed ${amber}`, borderRadius: 8, padding: '6px 11px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>+ Add new printer</button>
+              </div>
+            )}
+          </div>
+
+          {showSetup && (<>
+          <div style={{ ...card, border: `2px solid ${amber}`, background: '#fffdf8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ fontSize: 14, fontWeight: 900, color: amberD }}>⚙️ {activeId ? 'Edit printer' : 'New printer setup'}</span>
+              {printers.length > 0 && <button onClick={() => { setShowSetup(false); const cur = printers.find(p => p.id === activeId); if (cur) selectPrinter(cur) }}
+                style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#9ca3af', fontWeight: 800, cursor: 'pointer', fontSize: 12 }}>Close ✕</button>}
+            </div>
+            <label style={lab}>Name this printer</label>
+            <input value={nameInput} onChange={e => setNameInput(e.target.value)} placeholder="e.g. Zebra back room 2×1" style={{ ...ctl, marginBottom: 8 }} />
+            <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10 }}>Set the label size and text style below, then save. After that this section tucks away.</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {activeId && <button onClick={() => savePrinter(false)} style={{ background: amber, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 900, cursor: 'pointer' }}>Save changes</button>}
+              <button onClick={() => savePrinter(true)} style={activeId ? { background: '#fdecc8', color: amberD, border: `1.5px solid ${amber}`, borderRadius: 8, padding: '8px 12px', fontWeight: 800, cursor: 'pointer' } : { background: amber, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 900, cursor: 'pointer' }}>{activeId ? 'Save as new printer' : 'Save printer'}</button>
+              {activeId && <button onClick={deletePrinter} style={{ background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 8, padding: '8px 10px', fontWeight: 800, cursor: 'pointer' }}>🗑 Delete</button>}
+            </div>
           </div>
 
           <div style={card}>
@@ -334,16 +364,6 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
                 }} style={ctl}><option value="in">inches</option><option value="mm">mm</option></select>
               </div>
             </div>
-          </div>
-
-          <div style={card}>
-            <label style={lab}>Orientation — turn the text sideways</label>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {([[0, 'Normal'], [90, 'Sideways ↻ 90°'], [270, 'Sideways ↺ 270°'], [180, 'Upside down']] as [Rotation, string][]).map(([r, l]) => (
-                <button key={r} onClick={() => set('rotation', r)} style={chip(cfg.rotation === r)}>{l}</button>
-              ))}
-            </div>
-            <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>If your printer prints it sideways by itself, pick the opposite here until the preview matches what comes out.</div>
           </div>
 
           <div style={card}>
@@ -369,6 +389,7 @@ create policy "tag_printers all" on tag_printers for all using (true) with check
               <div><label style={lab}>Line spacing</label><input type="number" step="0.05" min={0.8} max={2} value={cfg.lineHeight} onChange={e => set('lineHeight', parseFloat(e.target.value) || 1.1)} style={ctl} /></div>
             </div>
           </div>
+          </>)}
         </div>
 
         {/* ── Right: live preview ── */}
