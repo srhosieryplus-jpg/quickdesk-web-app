@@ -22,6 +22,7 @@ const ALL_MODULES = [
   { id:'season_book',  label:'Season Book',        icon:'📒', path:'/season-book',         bg:'#ddd6fe', iconColor:'#5b21b6' },
   { id:'hair_acc',      label:'Hair Acc',            icon:'✂',  path:'/hair-acc',            bg:'#fce7f3', iconColor:'#9d174d' },
   { id:'error_forms',  label:'Error Forms',         icon:'⚠',  path:'/error-forms',         bg:'#fecaca', iconColor:'#991b1b' },
+  { id:'tags',          label:'Tags',                icon:'🏷', path:'/tags',                 bg:'#fdecc8', iconColor:'#7c4a0d' },
   { id:'show_orders',   label:'Show Orders',         icon:'🎪', path:'/show-orders',          bg:'#fde2e4', iconColor:'#9d4a5c' },
   { id:'edit_sheet',    label:'Edit Sheet',          icon:'✏️', path:'/edit-sheet',           bg:'#fce7f3', iconColor:'#831843' },
   { id:'settings',     label:'Settings',           icon:'✿',  path:'/settings',            bg:'#e2e8f0', iconColor:'#334155' },

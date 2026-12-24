@@ -22,6 +22,7 @@ const ALL_MODULES = [
   { id: 'season_book', label: 'Season Book' },
   { id: 'sb_filters',  label: 'SB Filters' },
   { id: 'show_orders', label: 'Show Orders' },
+  { id: 'tags',        label: 'Tags' },
   { id: 'edit_sheet',  label: 'Edit Sheet' },
   { id: 'ic',          label: 'Infinity Classics' },
   { id: 'po_tracker',  label: 'PO Tracker' },
